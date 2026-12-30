@@ -232,6 +232,8 @@ const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B�
 
 /* ---------- tunes: old enough to belong to everyone. Numbers are steps of the major scale,
    a comma is the octave below, ' the octave above, # a semitone up, and :2 lasts two beats ---------- */
+const half = t => t.replace(/[^\s]+/g, x => x.includes(':') ? x : x + ':.5');   // unmarked notes last half a beat
+const HALL = half("6, 7, 1 2 3 1 3:1 2# 7, 2#:1 2 6,# 2:1 6, 7, 1 2 3 1 3 6 5 3 1 3 "), HIGH = half("3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7 5# 7:1 3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7:2 ");
 const TWINKLE = '1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2', ODE = '3 3 4 5 5 4 3 2 1 1 2 3 ', JINGLE = '3 3 3:2 3 3 3:2 3 5 1:1.5 2:.5 3:4 4 4 4:1.5 4:.5 4 3 3 3:.5 3:.5 ';
 const TUNES = [
   { name: 'Twinkle, Twinkle', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
@@ -243,7 +245,7 @@ const TUNES = [
   { name: 'Amazing Grace', bar: 3, up: 1, bpm: 84, t: '5, 1:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 5:5 3 5:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 1:5' },
   { name: 'Jingle Bells', bpm: 168, t: JINGLE + '3 2 2 3 2:2 5:2 ' + JINGLE + '5 5 4 2 1:4' },
   { name: 'Korobeiniki (Russian)', bpm: 138, root: 72, t: '3 7,:.5 1:.5 2 1:.5 7,:.5 6, 6,:.5 1:.5 3 2:.5 1:.5 7,:1.5 1:.5 2 3 1 6, 6,:2 2:1.5 4:.5 6 5:.5 4:.5 3:1.5 1:.5 3 2:.5 1:.5 7, 7,:.5 1:.5 2 3 1 6, 6,:2' },
-  { name: 'Mountain King (Grieg)', bpm: 116, root: 67, t: "6,:.5 7,:.5 1:.5 2:.5 3:.5 1:.5 3:1 2#:.5 7,:.5 2#:1 2:.5 6,#:.5 2:1 6,:.5 7,:.5 1:.5 2:.5 3:.5 1:.5 3:.5 6:.5 5:.5 3:.5 1:.5 3:.5 5:2 3:.5 4#:.5 5#:.5 6:.5 7:.5 5#:.5 7:1 1':.5 5#:.5 1':1 7:.5 5#:.5 7:1 3:.5 4#:.5 5#:.5 6:.5 7:.5 5#:.5 7:1 1':.5 5#:.5 1':1 7:2 6,:.5 7,:.5 1:.5 2:.5 3:.5 1:.5 3:1 2#:.5 7,:.5 2#:1 2:.5 6,#:.5 2:1 6,:.5 7,:.5 1:.5 2:.5 3:.5 1:.5 3:.5 6:.5 5:.5 3:.5 1:.5 3:.5 6:2" }
+  { name: 'Mountain King (Grieg)', bpm: 116, rush: [0.7, 1.55], root: 67, t: HALL + '5:2 ' + HALL + '5:2 ' + HIGH + HIGH + HALL + '5:2 ' + HALL + '6:2 ' + half('6, 7, 1 2 3 1 3 6 6:2 6,:2 6:1 6:1 6:2 6,:4') }
 ];
 const readTune = t => t.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'); return { s: [0, 2, 4, 5, 7, 9, 11][parseInt(n, 10) - 1] - (n.includes(',') ? 12 : 0) + (n.includes("'") ? 12 : 0) + (n.includes('#') ? 1 : 0), d: d ? +d : 1 }; });
 
@@ -866,7 +868,7 @@ function loadTune() {
   stopHearing(); const own = v[0] === 'm', t = own ? mine[+v.slice(1)] : TUNES[+v], { steps, f } = plan(t); remember(); $('bEdit').hidden = !own;
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
-  song = { name: t.name, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; writeStrip(); restart();
+  song = { name: t.name, rush: t.rush, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; writeStrip(); restart();
 }
 const LISTEN = 1100;                                                       // how long a walk waits before it shows the way on
 let telling = 0, wait = LISTEN, shownAt = 0;                               // the wait shrinks as you get quicker, and grows back if you slow down
@@ -911,7 +913,8 @@ function playOn() {
   if (!x && choosing === 2) { markEnd(song.steps.length - 1); return; }
   if (!x && choosing === 1) { cue = 0; say('That’s the end. Here it is again.'); hearing = setTimeout(playOn, 900); return; }
   if (!x) { restart(heardFrom); return; }
-  strike(x.n, 0.4, 0.72); stripAt(cue); played.push({ i: cue, t: performance.now() }); if (played.length > 12) played.shift(); playingAt = cue; cue++; hearing = setTimeout(playOn, x.d * song.beat / pace);
+  strike(x.n, 0.4, 0.72); stripAt(cue); played.push({ i: cue, t: performance.now() }); if (played.length > 12) played.shift(); playingAt = cue; const k = song.rush, hurry = !k ? 1 : song.bit ? k[0] : k[0] + (k[1] - k[0]) * cue / song.steps.length;   // some tunes creep up in speed. A part you're practising stays steady
+  cue++; hearing = setTimeout(playOn, x.d * song.beat / pace / hurry);
 }
 // chords: only the ones this drum really has all the notes for
 function chordList() {
