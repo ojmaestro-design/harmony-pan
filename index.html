@@ -507,13 +507,13 @@ function roll(id, n, v) {
   unroll(id); let k = 0, pace = 108 + Math.random() * 10, swell = 0;
   const wob = () => (Math.random() + Math.random() + Math.random()) / 1.5 - 1;      // mostly small, now and then bigger
   // two hands: the second is a touch softer, lands a little late and hits a slightly different spot
-  const hands = [{ late: 0, loud: 1, spot: 0.42 + Math.random() * 0.08 }, { late: 5 + Math.random() * 9, loud: 0.8 + Math.random() * 0.1, spot: 0.54 + Math.random() * 0.1 }];
+  const hands = [{ late: 0, loud: 1, spot: 0.42 + Math.random() * 0.08 }, { late: 1 + Math.random() * 4, loud: 0.8 + Math.random() * 0.1, spot: 0.54 + Math.random() * 0.1 }];
   const again = () => {
     if (!notes.includes(n)) { unroll(id); return; }
     const h = hands[k % 2], o = hands[(k + 1) % 2];
-    swell = clamp(swell + wob() * 0.05, -0.1, 0.12); pace = clamp(pace + wob() * 5 + (102 - pace) * 0.06, 88, 122);   // the speed and strength wander, as arms do
+    swell = clamp(swell + wob() * 0.05, -0.1, 0.12); pace = clamp(pace + wob() * 5 + (100 - pace) * 0.06, 88, 122);   // the speed and strength wander, as arms do
     strike(n, clamp(h.spot + wob() * 0.1, 0.3, 0.8), v * h.loud * (0.5 + Math.min(k, 10) * 0.022 + swell + wob() * 0.06), true);
-    k++; rolls.set(id, setTimeout(again, Math.max(60, pace + o.late - h.late + wob() * 11)));
+    k++; rolls.set(id, setTimeout(again, Math.max(60, pace + o.late - h.late + wob() * 20)));
   };
   rolls.set(id, setTimeout(again, 280));
 }
