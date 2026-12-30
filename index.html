@@ -55,29 +55,45 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 #say{font-size:12.5px;color:var(--ink);text-align:center;min-height:17px;margin:0}
 #chords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #chords .chip{min-width:50px;padding:0 8px;font-size:15px;touch-action:manipulation}
-#help{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
-#help[hidden]{display:none}
-#help .in{max-width:680px;margin:0 auto}
-#help .top{position:sticky;top:calc(-1 * max(10px,env(safe-area-inset-top)));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:var(--bg);z-index:2}
-#help h2{font-size:20px;margin:0}
-#help details{border-top:1px solid rgba(255,255,255,.14)}
-#help details:last-of-type{border-bottom:1px solid rgba(255,255,255,.14)}
-#help summary{padding:15px 2px;font-size:16.5px;font-weight:750;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
-#help summary::-webkit-details-marker{display:none}
-#help summary::after{content:'+';color:var(--cu);font-size:24px;line-height:1;font-weight:500}
-#help details[open] summary::after{content:'–'}
-#help p,#help li{font-size:15.5px;line-height:1.5;margin:0 0 11px}
-#help ul{margin:0 0 6px;padding-left:20px}
-#help .piano{display:block;width:100%;height:auto;margin:4px 0 8px;touch-action:manipulation}
-#help .key{font-size:13.5px;color:var(--dim)}
-#help .sc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:0 0 14px}
-#help .sc b{font-size:16px}
-#help .sc span{grid-column:1;font-size:15px;line-height:1.45}
-#help .sc .nt{color:var(--cu);font-weight:700}
-#help .sc button{grid-column:2;grid-row:1/4}
-#help .dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-#help .dots i{font-style:normal;font-weight:800;font-size:14px;min-width:44px;text-align:center;padding:7px 4px;border-radius:12px;color:#fff}
-button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+.sheet[hidden]{display:none}
+.sheet .in{max-width:680px;margin:0 auto}
+.sheet .top{position:sticky;top:calc(-1 * max(10px,env(safe-area-inset-top)));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:var(--bg);z-index:2}
+.sheet h2{font-size:20px;margin:0}
+.sheet details{border-top:1px solid rgba(255,255,255,.14)}
+.sheet details:last-of-type{border-bottom:1px solid rgba(255,255,255,.14)}
+.sheet summary{padding:15px 2px;font-size:16.5px;font-weight:750;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.sheet summary::-webkit-details-marker{display:none}
+.sheet summary::after{content:'+';color:var(--cu);font-size:24px;line-height:1;font-weight:500}
+.sheet details[open] summary::after{content:'–'}
+.sheet p,.sheet li{font-size:15.5px;line-height:1.5;margin:0 0 11px}
+.sheet ul{margin:0 0 6px;padding-left:20px}
+.sheet .piano{display:block;width:100%;height:auto;margin:4px 0 8px;touch-action:manipulation}
+.sheet .key{font-size:13.5px;color:var(--dim)}
+.sheet .sc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:0 0 14px}
+.sheet .sc b{font-size:16px}
+.sheet .sc span{grid-column:1;font-size:15px;line-height:1.45}
+.sheet .sc .nt{color:var(--cu);font-weight:700}
+.sheet .sc button{grid-column:2;grid-row:1/4}
+.sheet .dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sheet .dots i{font-style:normal;font-weight:800;font-size:14px;min-width:44px;text-align:center;padding:7px 4px;border-radius:12px;color:#fff}
+.strip{position:relative;width:100%;max-width:560px;overflow:hidden;border-radius:12px;background:#f7f4ee;color:#15181c}
+.strip[hidden]{display:none}
+.strip .run{display:block;will-change:transform;transition:transform .28s ease-out}
+.strip .front{position:absolute;left:0;top:0}
+.strip text{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.strip .st .hl{opacity:0}.strip .st.on .hl{opacity:1}.strip .st.done{opacity:.38}
+.line2{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:420px}
+.line2 .seg{width:auto;flex:1;padding:3px}.line2 .seg button{height:32px;font-size:13px}
+.sheet label{display:block;font-size:14px;font-weight:700;color:var(--dim);margin:14px 0 5px}
+.sheet input[type=text],.sheet textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:11px 12px;user-select:text;-webkit-user-select:text}
+.sheet textarea{min-height:130px;line-height:1.6;resize:vertical}
+.sheet .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.sheet .row .chip{height:42px;border-radius:21px;font-size:14.5px;padding:0 16px}
+#eMsg{min-height:22px;color:var(--ink);font-weight:650}
+@media (max-width:700px),(max-height:900px){body[data-mode=tune] .rv{display:none}}
+@media (prefers-reduced-motion:reduce){.strip .run{transition:none}}
+input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
 @media (min-width:900px) and (max-height:900px){footer{flex-direction:row;justify-content:center;gap:22px}.seg{width:330px}.pane{width:auto;min-width:430px;min-height:64px}}
 #gu{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cu) 55%,transparent);background:radial-gradient(circle at 40% 35%,#4a3424,#1c130d);color:var(--cu);font:inherit;font-size:15px;font-weight:800;touch-action:none;cursor:pointer;box-shadow:inset 0 3px 8px rgba(0,0,0,.6)}
 #gu.hit{background:radial-gradient(circle at 40% 35%,#7a5333,#2a1c12)}
@@ -133,13 +149,29 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
     <div class="hint" id="hint"><b>Centre</b> of a note is warm, its <b>edge</b> is bright, the steel <b>between</b> notes knocks and the <b>rim</b> slaps.</div>
   </div>
   <div class="pane col" id="pTune" hidden>
-    <div class="line"><select id="tune" aria-label="Scale or tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button></div>
+    <div class="line"><select id="tune" aria-label="Scale or tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button><button class="chip" id="bEdit" hidden>Edit</button></div>
+    <div class="strip" id="strip" hidden></div>
     <p id="say" role="status"></p>
+    <div class="line2"><div class="seg" role="group" aria-label="Write the notes down"><button data-w="off" aria-pressed="false">Hide</button><button data-w="names" aria-pressed="true">Names</button><button data-w="music" aria-pressed="false">Music</button></div><button class="chip" id="bMem" aria-pressed="false">From memory</button></div>
   </div>
+  <div class="pane col" id="pRec" hidden><p id="recSay" class="hint" style="text-align:center;margin:0;font-size:14px" role="status"></p><div class="line2"><button class="chip on" id="recDone">Done</button><button class="chip" id="recBack">Cancel</button></div></div>
   <div class="pane col" id="pChord" hidden><div id="chords"></div><p class="hint" id="chordSay" style="text-align:center;margin:0">Tap a chord to hear it and see its notes.</p></div>
 </footer>
 
-<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpT" hidden><div class="in"><div class="top"><h2 id="helpT">How it all works</h2><button class="chip on" id="helpX">Close</button></div><div id="helpB"></div></div></div>
+<div id="help" class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpT" hidden><div class="in"><div class="top"><h2 id="helpT">How it all works</h2><button class="chip on" id="helpX">Close</button></div><div id="helpB"></div></div></div>
+<div id="edit" class="sheet" role="dialog" aria-modal="true" aria-labelledby="editT" hidden><div class="in"><div class="top"><h2 id="editT">My tune</h2><button class="chip on" id="eX">Close</button></div>
+  <p>Put in any tune you like. It stays on this device, and nobody else can see it.</p>
+  <label for="eName">Name</label><input type="text" id="eName" maxlength="40" placeholder="My tune" autocomplete="off">
+  <label>Put the notes in</label>
+  <div class="row" style="margin-top:4px"><button class="chip" id="eRec">Play it on the drum</button><button class="chip" id="eMidi">Open a MIDI file</button></div>
+  <div id="ePart" hidden><label for="ePartSel">Which part has the tune?</label><select id="ePartSel"></select></div>
+  <label for="eNotes">Or type or paste them</label><textarea id="eNotes" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="C4 D4 E4 C4:2"></textarea>
+  <p class="key">A letter and an octave, with a space between notes. C4 is middle C. Use # for sharp and b for flat. Add :2 to make a note last two beats, or :.5 for half a beat.</p>
+  <label for="eSpeed">Speed <output id="eSpeedO"></output></label><input type="range" id="eSpeed" min="50" max="220" step="2" value="110">
+  <p id="eMsg" role="status"></p>
+  <div class="row"><button class="chip on" id="eSave">Save</button><button class="chip" id="eHear">Hear it</button><button class="chip" id="eCopy">Copy to share</button><button class="chip" id="eDel">Delete</button></div>
+</div></div>
+<input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
 
 <script>
 {
@@ -174,11 +206,13 @@ const TUNES = [
   { name: 'Twinkle, Twinkle', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
   { name: 'Mary Had a Little Lamb', bpm: 108, t: '3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4' },
   { name: 'Ode to Joy (Beethoven)', bpm: 112, t: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2 2 2 3 1 2 3:.5 4:.5 3 1 2 3:.5 4:.5 3 2 1 2 5,:2 ' + ODE + '2:1.5 1:.5 1:2', short: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2' },
-  { name: 'When the Saints', bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:4' },
+  { name: 'When the Saints', bar: 4, up: 3, bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:5' },
   { name: 'London Bridge', bpm: 112, t: '5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:3' },
   { name: 'Frère Jacques', bpm: 112, t: '1 2 3 1 1 2 3 1 3 4 5:2 3 4 5:2 5:.5 6:.5 5:.5 4:.5 3 1 5:.5 6:.5 5:.5 4:.5 3 1 1 5, 1:2 1 5, 1:2' },
-  { name: 'Amazing Grace', bpm: 84, t: '5, 1:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 5:5 3 5:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 1:5' },
-  { name: 'Jingle Bells', bpm: 168, t: JINGLE + '3 2 2 3 2:2 5:2 ' + JINGLE + '5 5 4 2 1:4' }
+  { name: 'Amazing Grace', bar: 3, up: 1, bpm: 84, t: '5, 1:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 5:5 3 5:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 1:5' },
+  { name: 'Jingle Bells', bpm: 168, t: JINGLE + '3 2 2 3 2:2 5:2 ' + JINGLE + '5 5 4 2 1:4' },
+  { name: 'Pixel Hop', own: true, bpm: 160, t: '1 3 5:.5 5:.5 3 4 6 5:2 3:.5 4:.5 5 3 1 2 4 3:2 1 3 5:.5 5:.5 3 4 6 5:2 6:.5 5:.5 4 3 2 1 1 1:2' },
+  { name: 'Quiz Night', own: true, bpm: 132, t: '6 6:.5 5:.5 6 3 5 5:.5 4:.5 5 2 4:.5 4:.5 3:.5 3:.5 2:.5 2:.5 1:.5 1:.5 2 3 6:2 6 6:.5 5:.5 6 3 5 5:.5 4:.5 5 2 1:.5 2:.5 3:.5 4:.5 5 6 5 3 1:2' }
 ];
 const readTune = t => t.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'); return { s: [0, 2, 4, 5, 7, 9, 11][parseInt(n, 10) - 1] - (n.includes(',') ? 12 : 0), d: d ? +d : 1 }; });
 
@@ -575,8 +609,8 @@ function drawLights() {
   const lamp = (n, fill, line, wide, dash) => { g.save(); notePath(n, 1); if (fill) { g.fillStyle = `rgba(${c},${fill})`; g.fill(); } if (dash) g.setLineDash([5, 5]); g.lineWidth = wide; g.strokeStyle = `rgba(${c},${line})`; g.stroke(); g.restore();
     if (fill && st.labels) { const z = RP * (kindOf() === 'steel' ? [0.082, 0.066, 0.056][n.ring] : 0.074); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const dark = kindOf() === 'steel'; g.lineWidth = z * 0.28; g.lineJoin = 'round'; g.strokeStyle = dark ? 'rgba(255,225,160,.75)' : 'rgba(8,20,26,.75)'; g.strokeText(n.name, n.x, n.y); g.fillStyle = dark ? '#101418' : '#fff'; g.fillText(n.name, n.x, n.y); } };
   if (mode === 'chord') notes.forEach(n => { if (n.inChord) lamp(n, 0.42, 1, 3.5); });
-  if (!(mode === 'tune' && song && !hearing)) drawBadges();
-  if (mode === 'tune' && song && !hearing) {
+  if (!(mode === 'tune' && song && (!hearing || memory))) drawBadges();
+  if (mode === 'tune' && song && !hearing && (!memory || now > quiet + 5000 || now < song.hint)) {
     const cur = song.steps[at], nxt = song.steps[at + 1]; if (!song.walk && nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
     if (song.walk && song.last) lamp(song.last, 0.16, 0.7, 2.5);           // the note just played stays gently lit while you listen to it
     if (now <= quiet) drawBadges();
@@ -704,22 +738,28 @@ spSel.addEventListener('change', () => { st.space = +spSel.value; if (ctx) conv.
 bLabels.addEventListener('click', () => { st.labels = !st.labels; bLabels.classList.toggle('on', st.labels); bLabels.setAttribute('aria-pressed', st.labels); drawBody(); });
 
 /* ---------- learn a tune, and chords ---------- */
+let lastTune = 'w0', memory = false, written = 'names', rec = [], mine = [];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+try { written = localStorage.getItem('hp-written') || 'names'; mine = (JSON.parse(localStorage.getItem('hp-tunes')) || []).filter(t => t && t.name && Array.isArray(t.steps) && t.steps.length > 1); } catch (e) {}
 let mode = 'free', song = null, at = 0, quiet = 0, hearing = 0, before = null, strumming = [];
 const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; };
 const NOTE_SETS = { hand: SCALES, tongue: TONGUES };
 // find a real tuning of this drum that has every note the tune needs, the usual keys first
-function fit(steps) {
-  const kind = kindOf(), low = Math.min(...steps.map(x => x.s));
-  if (kind === 'steel') { const root = 60 - Math.min(0, low); return { root, midi: null }; }
+function fit(steps, mine) {
+  const kind = kindOf(), low = Math.min(...steps.map(x => x.s)), high = Math.max(...steps.map(x => x.s));
+  if (mine) {
+    if (kind === 'steel') { const ok = [...Array(97).keys()].map(i => i + 12).filter(root => root + low >= 60 && root + high <= 88).sort((a, b) => ((a % 12 ? 100 : 0) + Math.abs(a - 60)) - ((b % 12 ? 100 : 0) + Math.abs(b - 60))); return ok.length ? { root: ok[0] } : null; }
+  } else  if (kind === 'steel') { const root = 60 - Math.min(0, low); return { root, midi: null }; }
+  for (const same of mine ? [true, false] : [false]) {
   const keys = kind === 'hand' ? [2, 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 2, 7, 5, 9, 4, 11, 1, 3, 6, 8, 10];
   for (const key of keys) for (let i = 0; i < NOTE_SETS[kind].length; i++) {
     let dm = 48 + key; if (dm > 54) dm -= 12; if (kind === 'tongue') dm += 12;
     const have = new Set([dm].concat(NOTE_SETS[kind][i].iv.map(x => dm + x)));
-    for (let root = dm; root <= dm + 19; root++) if (steps.every(x => have.has(root + x.s))) return { root, key, i };
-  }
+    for (let root = same ? 60 : dm - (mine ? 36 : 0); root <= (same ? 60 : dm + (mine ? 36 : 19)); root++) if (steps.every(x => have.has(root + x.s))) return { root, key, i };
+  } }
   return null;
 }
-const plan = t => { for (const text of [t.t, t.short]) { if (!text) continue; const steps = readTune(text), f = fit(steps); if (f) return { steps, f }; } return null; };
+const plan = t => { if (t.steps) { const f = fit(t.steps, true); return f ? { steps: t.steps, f } : null; } for (const text of [t.t, t.short]) { if (!text) continue; const steps = readTune(text), f = fit(steps); if (f) return { steps, f }; } return null; };
 // scales to walk up and down, one note at a time
 const WALKS = [{ name: 'Major scale', g: 1 }, { name: 'Major scale, two octaves', g: 1, two: true }, { name: 'Minor scale', g: 2 }, { name: 'Five-note scale', g: 3 }, { name: 'Blues scale', g: 4 }, { name: 'Every note, low to high', g: 0 }];
 function walkNotes(w) {
@@ -730,7 +770,7 @@ function loadWalk(i) {
   clearTimeout(telling); stopHearing(); const steel = kindOf() === 'steel', w = steel ? WALKS[i] : { name: 'Every note', g: 0 };
   if (steel) { remember(); st.guide = w.g; } else if (before) putBack();
   dress(); buildNotes(); sSel.disabled = steel; kSel.disabled = steel && !w.g; const l = walkNotes(w), way = l.concat(l.slice(0, -1).reverse());
-  song = { name: w.name, walk: true, up: l.length, beat: 520, steps: way.map(n => ({ n, d: 1 })) }; restart(); if (w.two && 84 + st.key > 88) say(`Only one octave fits on the pan in ${NAMES[st.key]}. Tap ${way[0].name} to start.`);
+  song = { name: w.name, walk: true, up: l.length, beat: 520, bar: 0, pick: 0, steps: way.map(n => ({ n, d: 1 })) }; writeStrip(); restart(); if (w.two && 84 + st.key > 88) say(`Only one octave fits on the pan in ${NAMES[st.key]}. Tap ${way[0].name} to start.`);
 }
 // say how to find the next note, in terms of the pads
 function wayTo(a, b) {
@@ -744,30 +784,31 @@ function wayTo(a, b) {
 }
 function listTunes() {
   const was = $('tune').value; const steel = kindOf() === 'steel';
-  $('tune').innerHTML = `<optgroup label="Find your way round">${(steel ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => `<option value="w${i}">${w.name}</option>`).join('')}</optgroup><optgroup label="Tunes">${TUNES.map((t, i) => plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('')}</optgroup>`;
-  if ([...$('tune').options].some(o => o.value === was)) $('tune').value = was;
+  $('tune').innerHTML = `<optgroup label="Find your way round">${(steel ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => `<option value="w${i}">${w.name}</option>`).join('')}</optgroup><optgroup label="Tunes">${TUNES.map((t, i) => !t.own && plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('')}</optgroup><optgroup label="Made for this app">${TUNES.map((t, i) => t.own && plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('')}</optgroup><optgroup label="My tunes">${mine.map((t, i) => `<option value="m${i}"${plan(t) ? '' : ' disabled'}>${esc(t.name)}${plan(t) ? '' : ' (not on this drum)'}</option>`).join('')}<option value="add">＋ Add a tune…</option></optgroup>`;
+  $('bEdit').hidden = true; if ([...$('tune').options].some(o => o.value === was && !o.disabled && was !== 'add')) $('tune').value = was;
 }
 function remember() { if (!before) before = { scale: st.scale, tongue: st.tongue, guide: st.guide, key: st.key }; }
 function putBack() { if (!before) return; Object.assign(st, before); before = null; kSel.value = st.key; dress(); buildNotes(); }
 function loadTune() {
   clearTimeout(telling);
-  const v = $('tune').value; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
-  stopHearing(); const t = TUNES[+$('tune').value], { steps, f } = plan(t); remember();
+  const v = $('tune').value; if (v === 'add') { $('tune').value = lastTune; openEdit(-1); return; } lastTune = v; $('bEdit').hidden = true; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
+  stopHearing(); const own = v[0] === 'm', t = own ? mine[+v.slice(1)] : TUNES[+v], { steps, f } = plan(t); remember(); $('bEdit').hidden = !own;
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
-  song = { name: t.name, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; restart();
+  song = { name: t.name, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; writeStrip(); restart();
 }
 const LISTEN = 1100;                                                       // how long a walk waits before it shows the way on
 let telling = 0;
-function restart() { stopHearing(); clearTimeout(telling); if (song) song.last = null; at = 0; quiet = performance.now(); say(song.walk ? `Tap ${song.steps[0].n.name}, the glowing one.` : 'Tap the glowing note. It waits for you.'); }
+function restart() { stopHearing(); clearTimeout(telling); if (song) { song.last = null; song.hint = 0; } at = 0; stripAt(0); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[0].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
 function heard(n) {   // a note was tapped
+  if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
   if (mode !== 'tune' || !song) return; if (hearing) { restart(); return; }
-  if (n !== song.steps[at].n) return;                                      // any other note just plays
-  at++; quiet = performance.now() + 130;
+  if (n !== song.steps[at].n) { if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
+  at++; quiet = performance.now() + 130; song.hint = 0; stripAt(song.walk && at < song.steps.length ? at - 1 : at);
   if (song.walk) clearTimeout(telling);
   if (song.walk && at < song.steps.length) {
     song.last = n; quiet = performance.now() + LISTEN; const now = song, i = at; say(`${n.name}${i === song.up ? ', the top note' : ''}`);
-    telling = setTimeout(() => { if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, LISTEN); return;
+    telling = setTimeout(() => { if (song === now && at === i) stripAt(i); if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, LISTEN); return;
   }
   song.last = null;
   if (at < song.steps.length) { say(`${at} of ${song.steps.length} notes`); return; }
@@ -777,7 +818,7 @@ function heard(n) {   // a note was tapped
 function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; }
 function hear() {
   if (hearing) { restart(); return; } start(); restart(); $('bHear').textContent = 'Stop'; say('Listen and watch…'); let i = 0;
-  const go = () => { const x = song.steps[i]; if (!x) { restart(); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); i++; hearing = setTimeout(go, x.d * song.beat); };
+  const go = () => { const x = song.steps[i]; if (!x) { restart(); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); stripAt(i); i++; hearing = setTimeout(go, x.d * song.beat); };
   hearing = setTimeout(go, 350);
 }
 // chords: only the ones this drum really has all the notes for
@@ -803,7 +844,7 @@ function showChord(c, b) {
 function setMode(m) {
   clearTimeout(telling); stopHearing(); strumming.forEach(clearTimeout); if (mode === 'tune' && m !== 'tune') { song = null; mode = m; putBack(); sSel.disabled = false; } mode = m; notes.forEach(n => { n.inChord = false; });
   [['free', 'Free'], ['tune', 'Tune'], ['chord', 'Chord']].forEach(([k, id]) => { $('m' + id).setAttribute('aria-pressed', k === m); $('p' + id).hidden = k !== m; });
-  if (m !== 'free') $('start').style.display = 'none';
+  document.body.dataset.mode = m; $('pRec').hidden = m !== 'rec'; if (m !== 'free') $('start').style.display = 'none';
   if (m === 'chord' && kindOf() === 'steel') { remember(); st.guide = 0; dress(); buildNotes(); kSel.disabled = false; sSel.disabled = true; } else if (m !== 'tune') sSel.disabled = false;
   if (m === 'free' && before) { const k = st.key; putBack(); st.key = k; kSel.value = k; buildNotes(); dress(); }
   if (m === 'tune') { listTunes(); loadTune(); } if (m === 'chord') listChords();
@@ -812,6 +853,121 @@ $('mFree').addEventListener('click', () => setMode('free')); $('mTune').addEvent
 $('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', hear); $('bAgain').addEventListener('click', restart);
 [sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); else if (mode === 'tune' && song && song.walk) loadTune(); }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) restart(); });
+
+/* ---------- the tune written down: note names, or proper music ---------- */
+const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
+const DIA = [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']];
+const place = m => Math.floor(m / 12) * 7 - 7 + DIA[m % 12][0] - 30;            // steps above the bottom line of the stave
+let xs = [];
+function split(d, at, bar) {   // a note that crosses a bar line is written as two, joined by a tie
+  const out = []; while (d > 0.01) { let q = bar ? Math.min(d, bar - (((at % bar) + bar) % bar)) : d; q = [4, 3, 2, 1.5, 1, 0.5].find(v => v <= q + 0.01) || 0.5; out.push({ q, at }); d -= q; at += q; } return out;
+}
+function writeStrip() {
+  const el = $('strip'); el.hidden = written === 'off' || !song; xs = []; if (el.hidden) return;
+  let x = 14, b = -song.pick, h = '';
+  if (written === 'names') {
+    song.steps.forEach((st1, i) => { const w = Math.max(30, 22 + st1.d * 14), n = st1.n; if (song.bar && i && Math.abs(b % song.bar) < 0.01) { h += `<line x1="${x}" x2="${x}" y1="9" y2="37" stroke="#15181c" stroke-opacity=".3" stroke-width="1.5"/>`; x += 8; }
+      h += `<g class="st"><rect class="hl" x="${x}" y="5" width="${w}" height="36" rx="9" fill="#ffc247"/><text x="${x + w / 2}" y="30" text-anchor="middle" font-size="20" font-weight="750">${NAMES[n.midi % 12]}<tspan font-size="11" dy="4" fill="#5d6067">${Math.floor(n.midi / 12) - 1}</tspan></text></g>`; xs.push(x + w / 2); x += w + 5; b += st1.d; });
+    el.innerHTML = `<svg class="run" width="${x + 14}" height="46" viewBox="0 0 ${x + 14} 46">${h}</svg>`; return;
+  }
+  const G = 8, P = song.steps.map(q => place(q.n.midi)), hi = Math.max(8, ...P), lo = Math.min(0, ...P), base = Math.max(14, (hi - 8) * G / 2 + 12, 36 - 8) + 4 * G, Y = k => base - k * G / 2, foot = Math.max(base + 20, Y(lo) + 18), H = foot + 12, F = 44;
+  x = F + 14 + (song.bar ? 18 : 0);
+  song.steps.forEach((q, i) => {
+    let g1 = '', x0 = x, prev = null; const n = q.n, k = P[i], y = Y(k), acc = DIA[n.midi % 12][1];
+    split(q.d, b, song.bar).forEach((u, j) => {
+      if (song.bar && (i || j) && Math.abs(((u.at % song.bar) + song.bar) % song.bar) < 0.01) { const l = `<line x1="${x}" x2="${x}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="1.3"/>`; if (j) g1 += l; else { h += l; x0 = x + 13; } x += 13; }
+      if (acc && !j) { g1 += `<text x="${x}" y="${y + 6}" font-size="18">${acc}</text>`; x += 11; }
+      const cx = x + 6, up = k < 4, open = u.q >= 2, dot = u.q === 1.5 || u.q === 3;
+      for (let l = -2; l >= k; l -= 2) g1 += `<line x1="${cx - 9}" x2="${cx + 9}" y1="${Y(l)}" y2="${Y(l)}" stroke="#15181c" stroke-width="1.2"/>`; for (let l = 10; l <= k; l += 2) g1 += `<line x1="${cx - 9}" x2="${cx + 9}" y1="${Y(l)}" y2="${Y(l)}" stroke="#15181c" stroke-width="1.2"/>`;
+      g1 += `<ellipse cx="${cx}" cy="${y}" rx="${u.q === 4 ? 6.2 : 5.3}" ry="3.9" transform="rotate(${u.q === 4 ? 0 : -20} ${cx} ${y})" fill="${open ? '#f7f4ee' : '#15181c'}" stroke="#15181c" stroke-width="${open ? 1.9 : 1}"/>`;
+      if (u.q < 4) { const sx = up ? cx + 5 : cx - 5, e = up ? y - 27 : y + 27; g1 += `<line x1="${sx}" x2="${sx}" y1="${y + (up ? -1 : 1)}" y2="${e}" stroke="#15181c" stroke-width="1.5"/>`; if (u.q === 0.5) g1 += `<path d="M${sx} ${e}q1 ${up ? 7 : -7} 6 ${up ? 11 : -11}q3 ${up ? 4 : -4} 1 ${up ? 9 : -9}" fill="none" stroke="#15181c" stroke-width="2"/>`; }
+      if (dot) g1 += `<circle cx="${cx + 10}" cy="${k % 2 ? y : y - G / 2}" r="1.7" fill="#15181c"/>`;
+      if (prev !== null) g1 += `<path d="M${prev + 3} ${y + (up ? 8 : -8)}Q${(prev + cx) / 2} ${y + (up ? 15 : -15)} ${cx - 3} ${y + (up ? 8 : -8)}" fill="none" stroke="#15181c" stroke-width="1.4"/>`;
+      prev = cx; x += 18 + u.q * 9;
+    });
+    h += `<g class="st"><rect class="hl" x="${x0 - 3}" y="2" width="${x - x0 - 1}" height="${H - 4}" rx="8" fill="#ffc247" fill-opacity=".6"/>${g1}<text x="${x0 + (acc ? 17 : 6)}" y="${H - 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#44474d">${NAMES[n.midi % 12]}</text></g>`; xs.push(x0 + (acc ? 17 : 6)); b += q.d;
+  });
+  const lines = w => [0, 2, 4, 6, 8].map(k => `<line x1="0" x2="${w}" y1="${Y(k)}" y2="${Y(k)}" stroke="#15181c" stroke-opacity=".55" stroke-width="1"/>`).join(''), end = song.bar ? `<line x1="${x}" x2="${x}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="1.3"/><line x1="${x + 4}" x2="${x + 4}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="3"/>` : '';
+  const time = song.bar ? [[song.bar, 6], [4, 2]].map(([t, k]) => `<text x="${F + 9}" y="${Y(k) + 6}" text-anchor="middle" font-size="18" font-weight="800">${t}</text>`).join('') : '';
+  el.innerHTML = `<svg class="run" width="${x + 20}" height="${H}" viewBox="0 0 ${x + 20} ${H}">${lines(x + 6)}${time}${h}${end}</svg><svg class="front" width="${F}" height="${H}" viewBox="0 0 ${F} ${H}"><rect width="${F - 6}" height="${H}" fill="#f7f4ee"/><rect x="${F - 6}" width="6" height="${H}" fill="#f7f4ee" fill-opacity=".7"/>${lines(F)}<g transform="translate(7 ${Y(0)}) scale(${G / 250})"><path d="${CLEF}" fill="#15181c"/></g></svg>`;
+}
+function stripAt(i) {
+  const el = $('strip'); if (el.hidden || !xs.length) return; const l = el.querySelectorAll('.st'); l.forEach((q, j) => { q.classList.toggle('on', j === i); q.classList.toggle('done', j < i); });
+  const run = el.querySelector('.run'), w = el.clientWidth, full = run.width.baseVal.value, want = full <= w ? (w - full) / 2 * (written === 'names' ? 1 : 0) : Math.max(w - full, Math.min(0, w * 0.4 - xs[Math.min(i, xs.length - 1)])); run.style.transform = `translateX(${want}px)`;
+}
+function setWritten(w) { written = w; try { localStorage.setItem('hp-written', w); } catch (e) {} document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); writeStrip(); stripAt(at); }
+document.querySelectorAll('[data-w]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.w === written); b.addEventListener('click', () => setWritten(b.dataset.w)); });
+$('bMem').addEventListener('click', () => { memory = !memory; $('bMem').classList.toggle('on', memory); $('bMem').setAttribute('aria-pressed', memory); restart(); });
+window.addEventListener('resize', () => stripAt(at));
+
+/* ---------- your own tunes, kept on this device ---------- */
+let editing = -1, parts = [];
+const keepMine = () => { try { localStorage.setItem('hp-tunes', JSON.stringify(mine)); return true; } catch (e) { return false; } };
+const asText = l => l.map(q => NAMES[(q.s + 1200) % 12].replace('♯', '#').replace('♭', 'b') + (Math.floor((q.s + 60) / 12) - 1) + (q.d === 1 ? '' : ':' + String(q.d).replace(/^0/, ''))).join(' ');
+function readText(t) {   // C4 D4:2 Bb3 …, with a name and speed if it was copied from here
+  const out = { steps: [] }; t = t.replace(/^\s*tune:\s*(.+)$/im, (m, v) => { out.name = v.trim().slice(0, 40); return ''; }).replace(/^\s*speed:\s*(\d+).*$/im, (m, v) => { out.bpm = clamp(+v, 50, 220); return ''; });
+  for (const w of t.replace(/[|,]/g, ' ').trim().split(/\s+/)) { if (!w) continue; const q = /^([A-Ga-g])([#♯b♭]?)(-?\d)?(?::(\d*\.?\d+))?$/.exec(w); if (!q) { out.bad = w; return out; } const m = [9, 11, 0, 2, 4, 5, 7]['ABCDEFG'.indexOf(q[1].toUpperCase())] + (/[#♯]/.test(q[2]) ? 1 : q[2] ? -1 : 0) + ((q[3] === undefined ? 4 : +q[3]) + 1) * 12; out.steps.push({ s: m - 60, d: clamp(q[4] ? +q[4] : 1, 0.25, 8) }); }
+  return out;
+}
+const eSay = t => { $('eMsg').textContent = t; }, bpm = v => { if (v) $('eSpeed').value = v; $('eSpeedO').textContent = $('eSpeed').value + ' beats a minute'; $('eSpeed').style.setProperty('--p', ($('eSpeed').value - 50) / 1.7 + '%'); };
+function openEdit(i, keep) {
+  stopHearing(); editing = i; if (!keep) { const t = mine[i]; $('eName').value = t ? t.name : ''; $('eNotes').value = t ? asText(t.steps) : ''; bpm(t ? t.bpm : 110); $('ePart').hidden = true; eSay(''); }
+  $('eDel').hidden = i < 0; $('eDel').textContent = 'Delete'; $('editT').textContent = i < 0 ? 'Add a tune' : 'Edit my tune'; $('edit').hidden = false; $('edit').scrollTop = 0; $('eX').focus();
+}
+function closeEdit() { clearTimeout(trial); trial = 0; $('eHear').textContent = 'Hear it'; $('edit').hidden = true; }
+function fromBox() {
+  const t = readText($('eNotes').value); if (t.bad) { eSay(`I can’t read “${t.bad}”. Notes look like C4, F#4 or Bb3:2.`); return null; } if (t.steps.length < 2) { eSay('Put in at least two notes first.'); return null; }
+  if (t.name) $('eName').value = t.name; if (t.bpm) bpm(t.bpm); if (t.name || t.bpm) $('eNotes').value = asText(t.steps); return t.steps.slice(0, 600);
+}
+$('eX').addEventListener('click', closeEdit); $('eSpeed').addEventListener('input', () => bpm()); $('bEdit').addEventListener('click', () => openEdit(+$('tune').value.slice(1)));
+$('edit').addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit(); });
+$('eSave').addEventListener('click', () => {
+  const steps = fromBox(); if (!steps) return; const t = { name: $('eName').value.trim() || 'My tune', bpm: +$('eSpeed').value, steps };
+  if (editing < 0) { mine.push(t); editing = mine.length - 1; } else mine[editing] = t; const ok = keepMine(); $('eDel').hidden = false; listTunes();
+  if (!plan(t)) { eSay('Saved, but this drum doesn’t have all its notes. Try the steel pan.'); if (!$('tune').value) $('tune').value = lastTune; return; }
+  closeEdit(); $('tune').value = 'm' + editing; loadTune(); if (!ok) say('This device wouldn’t save it, so it will go when you close the app.');
+});
+$('eDel').addEventListener('click', () => { if ($('eDel').textContent === 'Delete') { $('eDel').textContent = 'Tap again to delete'; return; } mine.splice(editing, 1); keepMine(); closeEdit(); lastTune = 'w0'; listTunes(); loadTune(); });
+$('eCopy').addEventListener('click', async () => { const steps = fromBox(); if (!steps) return; const t = `Tune: ${$('eName').value.trim() || 'My tune'}\nSpeed: ${$('eSpeed').value}\n${asText(steps)}`; try { await navigator.clipboard.writeText(t); eSay('Copied. On the other device, paste it into the notes box and tap Save.'); } catch (e) { $('eNotes').value = t; $('eNotes').select(); eSay('Select all the text in the notes box and copy it.'); } });
+let trial = 0;
+$('eHear').addEventListener('click', () => {
+  if (trial) { clearTimeout(trial); trial = 0; $('eHear').textContent = 'Hear it'; return; } const steps = fromBox(); if (!steps) return; const f = fit(steps, true); if (!f) { eSay('This drum doesn’t have all those notes. Try the steel pan.'); return; }
+  start(); const made = new Map(), o = steps.map(q => ({ m: f.root + q.s, d: q.d })); let i = 0; $('eHear').textContent = 'Stop'; eSay('');
+  const go = () => { const q = o[i++]; if (!q) { trial = 0; $('eHear').textContent = 'Hear it'; return; } if (!made.has(q.m)) made.set(q.m, renderNote(midiToF(q.m), st.voice, 'centre', false, [], midiToF(notes[0].midi))); play(made.get(q.m), 0.7); trial = setTimeout(go, q.d * 60000 / $('eSpeed').value); }; go();
+});
+// play it in: the gaps between taps become the rhythm
+$('eRec').addEventListener('click', () => { closeEdit(); rec = []; setMode('rec'); $('recSay').textContent = 'Play your tune now. It starts when you do.'; });
+$('recBack').addEventListener('click', () => { setMode('tune'); openEdit(editing, true); });
+$('recDone').addEventListener('click', () => {
+  const l = rec; setMode('tune'); openEdit(editing, true); if (l.length < 2) { eSay('Nothing new was played.'); return; }
+  const gaps = l.slice(1).map((q, i) => q.t - l[i].t), mid = clamp(gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)], 180, 1200);
+  $('eNotes').value = asText(l.map((q, i) => ({ s: q.m - 60, d: i < gaps.length ? [0.5, 1, 1.5, 2, 3, 4].reduce((a, v) => Math.abs(v - gaps[i] / mid) < Math.abs(a - gaps[i] / mid) ? v : a) : 2 }))); bpm(clamp(Math.round(60000 / mid / 2) * 2, 50, 220)); eSay(`Got ${l.length} notes. Tap Hear it to check, then Save.`);
+});
+// a MIDI file: every part in it, and the top line of the one you choose
+function readMidi(buf) {
+  const d = new DataView(buf); let p = 0; const u8 = () => d.getUint8(p++), u16 = () => (p += 2, d.getUint16(p - 2)), u32 = () => (p += 4, d.getUint32(p - 4)), v = () => { let n = 0, b; do { b = u8(); n = n * 128 + (b & 127); } while (b & 128); return n; };
+  if (u32() !== 0x4d546864) throw 0; const hl = u32(), at0 = p; u16(); const tracks = u16(), div = u16(); if (div & 0x8000 || !div) throw 0; p = at0 + hl; let tempo = 500000, gotTempo = false; const found = new Map();
+  for (let t = 0; t < tracks && p + 8 <= d.byteLength; t++) {
+    const id = u32(), len = u32(), end = Math.min(d.byteLength, p + len); if (id !== 0x4d54726b) { p = end; continue; } let time = 0, run = 0, name = '';
+    while (p < end) {
+      time += v(); let b = d.getUint8(p); if (b & 128) { p++; if (b < 0xf0) run = b; } else b = run; if (!b) throw 0;
+      if (b === 0xff) { const k = u8(), n = v(); if (k === 3) name = String.fromCharCode(...new Uint8Array(buf, p, Math.min(n, 40))).replace(/[^\x20-\x7e]/g, '').trim(); if (k === 0x51 && !gotTempo) { tempo = d.getUint8(p) * 65536 + d.getUint16(p + 1); gotTempo = true; } p += n; continue; }
+      if (b === 0xf0 || b === 0xf7) { p += v(); continue; } const c = b >> 4, ch = b & 15, k = u8(), vel = c === 0xc || c === 0xd ? 0 : u8();
+      if (c === 9 && vel && ch !== 9) { const key = t + '/' + ch; if (!found.has(key)) found.set(key, { l: [], name: '' }); found.get(key).l.push([time / div, k]); }
+    }
+    found.forEach((q, key) => { if (key.startsWith(t + '/')) q.name = name; }); p = end;
+  }
+  const out = []; found.forEach(q => { q.l.sort((a, b) => a[0] - b[0] || b[1] - a[1]); const top = []; q.l.forEach(e => { const z = top[top.length - 1]; if (!z || e[0] - z[0] > 0.06) top.push(e); }); if (top.length > 1) out.push({ name: q.name, count: top.length, steps: top.slice(0, 400).map((e, i) => ({ s: e[1] - 60, d: i + 1 < top.length ? clamp(Math.round((top[i + 1][0] - e[0]) * 4) / 4, 0.25, 8) : 2 })) }); });
+  return { parts: out, bpm: clamp(Math.round(30000000 / tempo) * 2, 50, 220) };
+}
+const usePart = i => { $('eNotes').value = asText(parts[i].steps); };
+$('eMidi').addEventListener('click', () => $('midiFile').click()); $('ePartSel').addEventListener('change', () => usePart(+$('ePartSel').value));
+$('midiFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const m = readMidi(await f.arrayBuffer()); if (!m.parts.length) throw 0; parts = m.parts; const avg = q => q.steps.reduce((a, z) => a + z.s, 0) / q.steps.length, best = parts.map((q, i) => [avg(q) + Math.min(q.count, 60) / 6, i]).sort((a, b) => b[0] - a[0])[0][1];
+    $('ePartSel').innerHTML = parts.map((q, i) => `<option value="${i}">${esc(q.name || 'Part ' + (i + 1))} (${q.count} notes)</option>`).join(''); $('ePartSel').value = best; $('ePart').hidden = parts.length < 2; usePart(best); bpm(m.bpm); if (!$('eName').value) $('eName').value = f.name.replace(/\.midi?$/i, '').slice(0, 40); eSay(parts.length > 1 ? 'Opened. Tap Hear it. If it’s the wrong part, choose another.' : 'Opened. Tap Hear it to check, then Save.');
+  } catch (x) { eSay('I couldn’t read that file. It needs to be a MIDI file, ending in .mid.'); }
+});
 
 /* ---------- help ---------- */
 const ABOUT = {
@@ -838,6 +994,7 @@ function helpHTML() {
     + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
     + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>', steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
     + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
+    + sec('Learning a tune', '<p>In <b>Learn</b>, choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
     + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
     + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
     + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a sharp, ringing “tak”.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> a sharp “tak”.</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
