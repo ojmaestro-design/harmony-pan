@@ -104,13 +104,13 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-of
 </div>
 <main><canvas id="cv"></canvas><div id="start"><span>Tap to play</span></div></main>
 <footer>
-  <div class="seg" role="group" aria-label="What to do"><button id="mFree" aria-pressed="true">Just play</button><button id="mTune" aria-pressed="false">Learn a tune</button><button id="mChord" aria-pressed="false">Chords</button></div>
+  <div class="seg" role="group" aria-label="What to do"><button id="mFree" aria-pressed="true">Just play</button><button id="mTune" aria-pressed="false">Learn</button><button id="mChord" aria-pressed="false">Chords</button></div>
   <div class="pane" id="pFree">
     <button id="gu" aria-label="Gu bass">Gu</button>
     <div class="hint" id="hint"><b>Centre</b> of a note is warm, its <b>edge</b> is bright, the steel <b>between</b> notes knocks and the <b>rim</b> slaps.</div>
   </div>
   <div class="pane col" id="pTune" hidden>
-    <div class="line"><select id="tune" aria-label="Tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button></div>
+    <div class="line"><select id="tune" aria-label="Scale or tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button></div>
     <p id="say" role="status"></p>
   </div>
   <div class="pane col" id="pChord" hidden><div id="chords"></div><p class="hint" id="chordSay" style="text-align:center;margin:0">Tap a chord to hear it and see its notes.</p></div>
@@ -430,6 +430,9 @@ function chrome(x, y, r, stops, turn) {   // light sweeping round polished metal
   if (!bg.createConicGradient) { const q = bg.createLinearGradient(x - r, y - r, x + r, y + r); stops.forEach((c, i) => q.addColorStop(i / (stops.length - 1), c)); return q; }
   const q = bg.createConicGradient(turn, x, y); stops.forEach((c, i) => q.addColorStop(i / (stops.length - 1), c)); return q;
 }
+// one colour and one number for each step of a scale, the same in every octave
+const STEP = ['#e5383b', '#f3722c', '#f9c80e', '#6bbf23', '#12a89d', '#5a5fd8', '#d6409f'];
+const stepOf = n => { const iv = kindOf() === 'steel' && GUIDES[st.guide].iv; return iv ? iv.indexOf((n.midi - st.key + 120) % 12) : -1; };
 function drawSteel() {
   disc(CX, CY + RP * 0.045, RP * 1.0, 'rgba(0,0,0,.5)');
   // rolled rim
@@ -452,7 +455,7 @@ function drawSteel() {
     f.addColorStop(0, '#ffffff'); f.addColorStop(0.28, '#dde8ef'); f.addColorStop(0.62, '#a7b7c2'); f.addColorStop(0.88, '#73838f'); f.addColorStop(1, '#9fb0bb');
     bg.rotate(n.ang + Math.PI / 2); el(1); bg.rotate(-(n.ang + Math.PI / 2)); bg.fillStyle = f; bg.fill();
     if (n.off) { bg.fillStyle = 'rgba(24,36,46,.5)'; bg.fill(); }
-    if (n.root) { bg.lineWidth = Math.max(2, RP * 0.016); bg.strokeStyle = '#2fb7e8'; bg.stroke(); }
+    const k = stepOf(n); if (k >= 0) { bg.globalAlpha = 0.5; bg.fillStyle = STEP[k]; bg.fill(); bg.globalAlpha = 1; bg.lineWidth = Math.max(2.5, RP * 0.02); bg.strokeStyle = STEP[k]; bg.stroke(); }
     bg.restore();
     if (st.labels) label(n, RP * [0.078, 0.062, 0.052][n.ring], n.off ? 'rgba(225,236,243,.62)' : 'rgba(14,24,32,.9)');
   });
@@ -526,6 +529,21 @@ function notePath(n, grow) {   // the outline of one note, whichever drum it's o
   const kind = kindOf(), w = n.rx * grow, h = n.ry * grow; g.translate(n.x, n.y); g.rotate(n.ang + (kind === 'hand' ? 1 : -1) * Math.PI / 2); g.beginPath();
   if (kind !== 'tongue') g.ellipse(0, 0, w, h, 0, 0, TAU); else { g.moveTo(-w * 0.8, h * 0.96); g.lineTo(-w * 0.92, -h + w); g.arc(0, -h + w, w * 0.92, Math.PI, 0); g.lineTo(w * 0.8, h * 0.96); g.closePath(); }
 }
+function badge(n, text, back, ink) {
+  const m = Math.min(n.rx, n.ry), q = Math.max(8.5, RP * 0.05), x = n.x + m * 0.74, y = n.y - m * 0.78;
+  g.fillStyle = back; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+  g.fillStyle = ink || '#fff'; g.font = `800 ${Math.round(q * 1.25)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 0.5);
+}
+function drawBadges() {
+  if (mode === 'chord') { notes.forEach(n => { if (n.inChord) badge(n, n.inChord, '#101418'); }); return; }
+  if (kindOf() === 'steel') { notes.forEach(n => { const k = stepOf(n); if (k >= 0) badge(n, k + 1, STEP[k], k === 2 ? '#101418' : '#fff'); }); return; }
+  if (mode === 'tune' && song && song.walk) notes.slice().sort((a, b) => a.midi - b.midi).forEach((n, i) => badge(n, i + 1, '#101418'));
+}
+function arrow(a, b, c) {   // the way from this note to the next one
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < 4) return; const ux = dx / d, uy = dy / d, ra = Math.min(a.rx, a.ry) * 0.95, rb = Math.min(b.rx, b.ry) * 1.05, x0 = a.x + ux * ra, y0 = a.y + uy * ra, x1 = b.x - ux * rb, y1 = b.y - uy * rb;
+  if (d < ra + rb + 6) return; const h = RP * 0.055; g.lineCap = 'round';
+  [['rgba(10,16,22,.75)', 7], [`rgb(${c})`, 3.5]].forEach(([col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.moveTo(x1 - ux * h - uy * h * 0.7, y1 - uy * h + ux * h * 0.7); g.lineTo(x1, y1); g.lineTo(x1 - ux * h + uy * h * 0.7, y1 - uy * h - ux * h * 0.7); g.stroke(); });
+}
 const LIGHT = { hand: '120,235,255', tongue: '255,214,70', steel: '255,166,0' };
 let rimGlow = 0;
 function drawLights() {
@@ -534,11 +552,14 @@ function drawLights() {
   const lamp = (n, fill, line, wide, dash) => { g.save(); notePath(n, 1); if (fill) { g.fillStyle = `rgba(${c},${fill})`; g.fill(); } if (dash) g.setLineDash([5, 5]); g.lineWidth = wide; g.strokeStyle = `rgba(${c},${line})`; g.stroke(); g.restore();
     if (fill && st.labels) { const z = RP * (kindOf() === 'steel' ? [0.082, 0.066, 0.056][n.ring] : 0.074); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const dark = kindOf() === 'steel'; g.lineWidth = z * 0.28; g.lineJoin = 'round'; g.strokeStyle = dark ? 'rgba(255,225,160,.75)' : 'rgba(8,20,26,.75)'; g.strokeText(n.name, n.x, n.y); g.fillStyle = dark ? '#101418' : '#fff'; g.fillText(n.name, n.x, n.y); } };
   if (mode === 'chord') notes.forEach(n => { if (n.inChord) lamp(n, 0.42, 1, 3.5); });
+  if (!(mode === 'tune' && song && !hearing)) drawBadges();
   if (mode === 'tune' && song && !hearing) {
     const cur = song.steps[at], nxt = song.steps[at + 1]; if (nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
+    if (now <= quiet) drawBadges();
     if (cur && now > quiet) {
       lamp(cur.n, 0.3 + 0.38 * beat, 1, 4);
       if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(cur.n, 1 + k * 0.35); g.lineWidth = 3 * (1 - k); g.strokeStyle = `rgba(${c},${0.8 * (1 - k)})`; g.stroke(); g.restore(); }
+      drawBadges(); if (song.walk && nxt) arrow(cur.n, nxt.n, c);
       let more = 1; while (song.steps[at + more] && song.steps[at + more].n === cur.n) more++;
       if (more > 1) { const q = Math.max(11, RP * 0.06), x = cur.n.x + Math.min(cur.n.rx, cur.n.ry) * 0.72, y = cur.n.y - Math.min(cur.n.rx, cur.n.ry) * 0.72; g.fillStyle = '#101418'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = `rgb(${c})`; g.font = `800 ${Math.round(q * 1.05)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + more, x, y + 0.5); }
     }
@@ -641,14 +662,14 @@ const HINTS = {
 function dress() {   // everything on the page that changes with the instrument
   const kind = kindOf(), steel = kind === 'steel', list = steel ? GUIDES : kind === 'tongue' ? TONGUES : SCALES;
   document.documentElement.dataset.kind = kind; document.getElementById('sub').textContent = 'a playable ' + VOICES[st.voice].name.toLowerCase() + ' · OJ Maestro';
-  document.getElementById('hint').innerHTML = HINTS[kind]; document.getElementById('gu').hidden = kind !== 'hand';
+  document.getElementById('hint').innerHTML = steel && st.guide ? '<b>Follow the numbers.</b> To go up a tone, miss one pad and hit the next, going anticlockwise. The same number nearer the middle is an octave higher.' : HINTS[kind]; document.getElementById('gu').hidden = kind !== 'hand';
   document.getElementById('scaleLbl').textContent = steel ? 'Show me' : 'Scale';
   sSel.innerHTML = list.map((s, i) => `<option value="${i}">${s.name}</option>`).join(''); sSel.value = steel ? st.guide : kind === 'tongue' ? st.tongue : st.scale; kSel.disabled = steel && !st.guide;
 }
 kSel.innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
 vSel.innerHTML = VOICES.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
 kSel.value = st.key; vSel.value = st.voice; dress();
-sSel.addEventListener('change', () => { if (kindOf() === 'steel') { st.guide = +sSel.value; kSel.disabled = !st.guide; } else if (kindOf() === 'tongue') st.tongue = +sSel.value; else st.scale = +sSel.value; buildNotes(); });
+sSel.addEventListener('change', () => { if (kindOf() === 'steel') { st.guide = +sSel.value; dress(); } else if (kindOf() === 'tongue') st.tongue = +sSel.value; else st.scale = +sSel.value; buildNotes(); });
 kSel.addEventListener('change', () => { st.key = +kSel.value; buildNotes(); });
 vSel.addEventListener('change', () => { const m = mode; if (m !== 'free') setMode('free'); st.voice = +vSel.value; dress(); buildNotes(); if (m !== 'free') setMode(m); });
 const bLabels = document.getElementById('bLabels');
@@ -675,31 +696,56 @@ function fit(steps) {
   return null;
 }
 const plan = t => { for (const text of [t.t, t.short]) { if (!text) continue; const steps = readTune(text), f = fit(steps); if (f) return { steps, f }; } return null; };
+// scales to walk up and down, one note at a time
+const WALKS = [{ name: 'Major scale', g: 1 }, { name: 'Major scale, two octaves', g: 1, two: true }, { name: 'Minor scale', g: 2 }, { name: 'Five-note scale', g: 3 }, { name: 'Blues scale', g: 4 }, { name: 'Every note, low to high', g: 0 }];
+function walkNotes(w) {
+  const l = notes.slice().sort((a, b) => a.midi - b.midi); if (kindOf() !== 'steel' || !w.g) return l;
+  const from = 60 + st.key, to = from + (w.two && from + 24 <= 88 ? 24 : 12); return l.filter(n => n.midi >= from && n.midi <= to && !n.off);
+}
+function loadWalk(i) {
+  stopHearing(); const steel = kindOf() === 'steel', w = steel ? WALKS[i] : { name: 'Every note', g: 0 };
+  if (steel) { remember(); st.guide = w.g; } else if (before) putBack();
+  dress(); buildNotes(); sSel.disabled = steel; kSel.disabled = steel && !w.g; const l = walkNotes(w), way = l.concat(l.slice(0, -1).reverse());
+  song = { name: w.name, walk: true, up: l.length, beat: 520, steps: way.map(n => ({ n, d: 1 })) }; restart(); if (w.two && 84 + st.key > 88) say(`Only one octave fits on the pan in ${NAMES[st.key]}. Tap ${way[0].name} to start.`);
+}
+// say how to find the next note, in terms of the pads
+function wayTo(a, b) {
+  const up = b.midi > a.midi, gap = Math.abs(b.midi - a.midi); if (kindOf() !== 'steel') return `Next: ${b.name}.`;
+  const ring = b.ring === a.ring ? '' : b.ring > a.ring ? ', one ring in' : ', one ring out';
+  if (gap === 12) return `Next: ${b.name}. Same place${ring}.`;
+  if (gap === 2) return `Next: ${b.name}. A tone ${up ? 'up' : 'down'}: miss one pad, ${up ? 'anticlockwise' : 'clockwise'}${ring}.`;
+  if (gap === 1) return `Next: ${b.name}. A semitone ${up ? 'up' : 'down'}: jump across${ring}.`;
+  if (gap === 3) return `Next: ${b.name}. Three pads ${up ? 'clockwise' : 'anticlockwise'}${ring}.`;
+  return `Next: ${b.name}.`;
+}
 function listTunes() {
-  const was = $('tune').value; $('tune').innerHTML = TUNES.map((t, i) => plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('');
+  const was = $('tune').value; const steel = kindOf() === 'steel';
+  $('tune').innerHTML = `<optgroup label="Find your way round">${(steel ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => `<option value="w${i}">${w.name}</option>`).join('')}</optgroup><optgroup label="Tunes">${TUNES.map((t, i) => plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('')}</optgroup>`;
   if ([...$('tune').options].some(o => o.value === was)) $('tune').value = was;
 }
 function remember() { if (!before) before = { scale: st.scale, tongue: st.tongue, guide: st.guide, key: st.key }; }
 function putBack() { if (!before) return; Object.assign(st, before); before = null; kSel.value = st.key; dress(); buildNotes(); }
 function loadTune() {
+  const v = $('tune').value; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
   stopHearing(); const t = TUNES[+$('tune').value], { steps, f } = plan(t); remember();
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
   song = { name: t.name, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; restart();
 }
-function restart() { stopHearing(); at = 0; quiet = performance.now(); say('Tap the glowing note. It waits for you.'); }
+function restart() { stopHearing(); at = 0; quiet = performance.now(); say(song.walk ? `Tap ${song.steps[0].n.name}, the glowing one. ${wayTo(song.steps[0].n, song.steps[1].n)}` : 'Tap the glowing note. It waits for you.'); }
 function heard(n) {   // a note was tapped
   if (mode !== 'tune' || !song) return; if (hearing) { restart(); return; }
   if (n !== song.steps[at].n) return;                                      // any other note just plays
   at++; quiet = performance.now() + 130;
+  if (song.walk && at < song.steps.length) { const nx = song.steps[at + 1]; say(at === song.up - 1 ? `${song.steps[at].n.name} is the top. Then back down.` : nx ? wayTo(song.steps[at].n, nx.n) : `Last one: ${song.steps[at].n.name}.`); return; }
   if (at < song.steps.length) { say(`${at} of ${song.steps.length} notes`); return; }
-  say(`You played ${song.name.replace(/ \(.*/, '')}!`); at = 0; quiet = performance.now() + 1900;
+  say(song.walk ? `All the way up and back. Well played!` : `You played ${song.name.replace(/ \(.*/, '')}!`); at = 0; quiet = performance.now() + 1900;
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
 }
 function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; }
 function hear() {
   if (hearing) { restart(); return; } start(); restart(); $('bHear').textContent = 'Stop'; say('Listen and watch…'); let i = 0;
-  const go = () => { const x = song.steps[i]; if (!x) { restart(); say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); i++; hearing = setTimeout(go, x.d * song.beat); };
+  const go = () => { const x = song.steps[i]; if (!x) { restart(); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); i++; hearing = setTimeout(go, x.d * song.beat); };
   hearing = setTimeout(go, 350);
 }
 // chords: only the ones this drum really has all the notes for
@@ -717,7 +763,7 @@ function listChords() {
 }
 function showChord(c, b) {
   start(); strumming.forEach(clearTimeout); strumming = []; $('chords').querySelectorAll('.chip').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-  notes.forEach(n => { n.inChord = c.pc.includes(n.midi % 12); });
+  notes.forEach(n => { n.inChord = [1, 3, 5][c.pc.indexOf(n.midi % 12)] || 0; });
   const l = notes.filter(n => n.inChord).sort((x, y) => x.midi - y.midi), from = Math.max(0, l.findIndex(n => n.midi % 12 === c.pc[0])), pick = l.slice(from, from + 4);
   (pick.length > 2 ? pick : l.slice(0, 4)).forEach((n, i) => strumming.push(setTimeout(() => strike(n, 0.4, 0.62), i * 70)));
   $('chordSay').textContent = `${c.name} is ${NAMES[c.pc[0]]} ${c.kind}: ${c.pc.map(x => NAMES[x]).join(', ')}.`;
@@ -732,7 +778,7 @@ function setMode(m) {
 }
 $('mFree').addEventListener('click', () => setMode('free')); $('mTune').addEventListener('click', () => setMode('tune')); $('mChord').addEventListener('click', () => setMode('chord'));
 $('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', hear); $('bAgain').addEventListener('click', restart);
-[sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); }));
+[sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); else if (mode === 'tune' && song && song.walk) loadTune(); }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) restart(); });
 
 new ResizeObserver(() => layout()).observe(cv);
