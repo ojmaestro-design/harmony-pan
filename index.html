@@ -16,6 +16,7 @@
 :root{--bg:#120d0a;--bg2:#2a1d14;--ink:#f6ede3;--dim:#b9a896;--cu:#e0a46a}
 :root[data-kind=steel]{--bg:#0a1016;--bg2:#22384a;--ink:#eef5fa;--dim:#a3b6c4;--cu:#86c8ea}
 :root[data-kind=tongue]{--bg:#100b1a;--bg2:#2b1f45;--ink:#f3eefb;--dim:#b3a7cb;--cu:#5fd0c4}
+:root.wood{--bg:#0e120c;--bg2:#2c3422;--ink:#f7f1e6;--dim:#b9b8a0;--cu:#e2b15c}
 #gu[hidden]{display:none}
 select:disabled{opacity:.45}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -52,7 +53,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 .pane .line{display:flex;gap:8px;width:100%;max-width:420px}
 .pane .line select{flex:1;min-width:0}
 .pane .chip{height:38px;border-radius:19px;flex:0 0 auto}
-#say{font-size:12.5px;color:var(--ink);text-align:center;min-height:17px;margin:0}
+#say{font-size:14.5px;line-height:1.3;font-weight:650;color:var(--ink);text-align:center;min-height:19px;margin:0}
 #chords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #chords .chip{min-width:50px;padding:0 8px;font-size:15px;touch-action:manipulation}
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
@@ -251,7 +252,11 @@ const VOICES = [
   // steel pan: [ratio, amp, decay s, rise s]. The octave is tuned into every note and swells in just after the strike
   { name: 'Steel pan', kind: 'steel', att: 0.0008,
     centre: { p: [[1, 1, 0.46, 0.001], [2, 0.95, 0.4, 0.016], [3, 0.4, 0.25, 0.008], [4, 0.5, 0.22, 0.02], [5, 0.16, 0.13, 0.005], [6, 0.2, 0.12, 0.012], [7, 0.08, 0.07, 0.003], [8, 0.11, 0.08, 0.008]], n: [0.05, 2600, 0.004], ping: 0.07 },
-    edge:   { p: [[1, 0.7, 0.4, 0.001], [2, 1, 0.38, 0.01], [3, 0.65, 0.25, 0.005], [4, 0.75, 0.22, 0.012], [5, 0.34, 0.14, 0.003], [6, 0.36, 0.13, 0.008], [7, 0.2, 0.08, 0.002], [8, 0.24, 0.09, 0.005], [10, 0.12, 0.05, 0.003]], n: [0.09, 3600, 0.003], ping: 0.14 } }
+    edge:   { p: [[1, 0.7, 0.4, 0.001], [2, 1, 0.38, 0.01], [3, 0.65, 0.25, 0.005], [4, 0.75, 0.22, 0.012], [5, 0.34, 0.14, 0.003], [6, 0.36, 0.13, 0.008], [7, 0.2, 0.08, 0.002], [8, 0.24, 0.09, 0.005], [10, 0.12, 0.05, 0.003]], n: [0.09, 3600, 0.003], ping: 0.14 } },
+  // wood swallows its own ring: a round, warm note that is over quickly, with the hollow box thumping under it
+  { name: 'Wooden tongue drum', kind: 'tongue', wood: true, det: 0.1, att: 0.002,
+    centre: { p: [[1, 1, 0.25], [2.02, 0.07, 0.07], [2.76, 0.1, 0.045], [5.4, 0.05, 0.018]], n: [0.05, 1300, 0.005], t: [0.7, 190, 0.028] },
+    edge:   { p: [[1, 0.85, 0.2], [2.02, 0.1, 0.06], [2.76, 0.24, 0.045], [5.4, 0.14, 0.02]], n: [0.12, 1900, 0.005], t: [0.6, 230, 0.024] } }
 ];
 
 /* ---------- audio: everything is pre-rendered so a tap only has to press play ---------- */
@@ -409,7 +414,9 @@ function renderPerc(kind, f) {
   const len = Math.floor(rate * (kind === 'gu' ? 1.2 : 0.5)), b = ctx.createBuffer(1, len, rate), d = b.getChannelData(0);
   if (kind === 'knock' && VOICES[st.voice].kind === 'steel') { [[437, 0.5, 0.05], [811, 0.4, 0.045], [1390, 0.3, 0.035], [2210, 0.2, 0.025]].forEach(m => addMode(d, ...m)); addNoise(d, 0.3, 2200, 0.008, 0.9); }
   else if (kind === 'tak' && VOICES[st.voice].kind === 'steel') { [[1250, 0.5, 0.06], [2630, 0.4, 0.05], [4180, 0.25, 0.04]].forEach(m => addMode(d, ...m)); addNoise(d, 0.4, 4200, 0.006, 0.8); }
+  else if (VOICES[st.voice].wood && kind !== 'gu') { (kind === 'knock' ? [[138, 0.8, 0.045], [236, 0.45, 0.03], [420, 0.2, 0.016]] : [[540, 0.5, 0.016], [905, 0.5, 0.012], [1640, 0.25, 0.007]]).forEach(m => addMode(d, ...m)); addNoise(d, 0.25, kind === 'knock' ? 600 : 1500, 0.006, 0.8); }   // the wooden box, and its hard edge
   else if (kind === 'knock') { addMode(d, 190, 0.6, 0.05); addMode(d, 410, 0.25, 0.03); addNoise(d, 0.35, 900, 0.02, 0.9); addMode(d, f * 2, 0.12, 0.25); }
+  else if (kind === 'tak' && VOICES[st.voice].kind === 'hand') { [[215, 0.3, 0.02], [610, 0.5, 0.013], [1090, 0.42, 0.009], [1830, 0.2, 0.005]].forEach(m => addMode(d, ...m)); addNoise(d, 0.32, 1500, 0.0045, 0.7); }   // the rim of a handpan doesn't ring: a short, dry click, like wood or clay
   else if (kind === 'tak') { addNoise(d, 0.7, 3900, 0.009, 0.8); [[1480, 0.34, 0.05], [2390, 0.26, 0.042], [3720, 0.16, 0.03]].forEach(m => addMode(d, ...m)); addMode(d, f * 4, 0.06, 0.2); }   // thin metal at the very edge: sharp and ringing, where the knock is deep and dull
   else { addMode(d, f, 1, 0.3); addMode(d, f * 2.02, 0.2, 0.1); addNoise(d, 0.25, 220, 0.04, 0.7); }
   finish(d, kind === 'gu' ? 0.004 : 0.0008, kind === 'gu' ? 0.6 : 0.45);
@@ -546,26 +553,42 @@ function drawSteel() {
     if (st.labels) label(n, RP * [0.078, 0.062, 0.052][n.ring], n.off ? 'rgba(225,236,243,.62)' : 'rgba(14,24,32,.9)');
   });
 }
+function woodTop() {   // a round of honey-coloured hardwood
+  disc(CX, CY + RP * 0.06, RP, 'rgba(0,0,0,.5)');
+  let q = bg.createRadialGradient(CX - RP * 0.3, CY - RP * 0.4, RP * 0.1, CX, CY, RP); q.addColorStop(0, '#a8662f'); q.addColorStop(0.75, '#6d3c19'); q.addColorStop(1, '#3c1e0b'); disc(CX, CY, RP, q);
+  q = bg.createRadialGradient(CX - RP * 0.28, CY - RP * 0.36, RP * 0.04, CX, CY, RP * 0.95); q.addColorStop(0, '#edbd7c'); q.addColorStop(0.5, '#d19652'); q.addColorStop(1, '#a4682f'); disc(CX, CY, RP * 0.945, q);
+  bg.save(); bg.beginPath(); bg.arc(CX, CY, RP * 0.945, 0, TAU); bg.clip(); let sd = 77; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 64; i++) {   // the grain runs across, bending round a knot
+    const y0 = CY - RP + i * RP / 32 + rnd() * RP * 0.02; bg.beginPath();
+    for (let k = 0; k <= 24; k++) { const x = -1 + k / 12, v = (y0 - CY) / RP, y = y0 + RP * (0.018 * Math.sin(x * 3 + i * 0.21) + 0.07 * Math.exp(-((x - 0.25) ** 2) * 7) * Math.sign(v + 0.1) * Math.exp(-Math.abs(v + 0.1) * 4)); k ? bg.lineTo(CX + x * RP, y) : bg.moveTo(CX + x * RP, y); }
+    bg.lineWidth = 0.6 + rnd() * 1.8; bg.strokeStyle = `rgba(92,46,14,${0.08 + rnd() * 0.2})`; bg.stroke();
+  }
+  bg.restore();
+}
 function drawTongue() {
+  const wood = VOICES[st.voice].wood;
+  if (wood) woodTop(); else {
   disc(CX, CY + RP * 0.06, RP, 'rgba(0,0,0,.5)');
   let q = bg.createRadialGradient(CX - RP * 0.3, CY - RP * 0.4, RP * 0.1, CX, CY, RP);
   q.addColorStop(0, '#2f9d98'); q.addColorStop(0.7, '#125a62'); q.addColorStop(1, '#07272f'); disc(CX, CY, RP, q);
   q = bg.createRadialGradient(CX - RP * 0.28, CY - RP * 0.36, RP * 0.04, CX, CY, RP * 0.95);
   q.addColorStop(0, '#6fd8cd'); q.addColorStop(0.35, '#2fa39f'); q.addColorStop(0.75, '#17757c'); q.addColorStop(1, '#0c4a55'); disc(CX, CY, RP * 0.945, q);
   for (let i = 0; i < 420; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * RP * 0.93; disc(CX + Math.cos(a) * d, CY + Math.sin(a) * d, 0.5 + Math.random() * 0.7, Math.random() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,20,30,.1)'); }   // powder coat
+  }
   // a cut-out flower in the middle
-  const slot = 'rgba(3,16,22,.88)';
+  const slot = wood ? 'rgba(24,11,3,.92)' : 'rgba(3,16,22,.88)', pale = wood ? '255,226,178' : '190,255,246';
+  if (!wood) {
   for (let i = 0; i < 8; i++) { bg.save(); bg.translate(CX, CY); bg.rotate(i * TAU / 8); bg.beginPath(); bg.moveTo(0, RP * 0.055); bg.quadraticCurveTo(RP * 0.05, RP * 0.12, 0, RP * 0.185); bg.quadraticCurveTo(-RP * 0.05, RP * 0.12, 0, RP * 0.055); bg.fillStyle = slot; bg.fill(); bg.restore(); }
-  disc(CX, CY, RP * 0.024, slot);
+  disc(CX, CY, RP * 0.024, slot); }
   notes.forEach(n => {
     bg.save(); bg.translate(n.x, n.y); bg.rotate(n.ang - Math.PI / 2);          // -y points to the middle: the free end
     const w = n.rx, h = n.ry, u = () => { bg.beginPath(); bg.moveTo(-w * 0.86, h); bg.lineTo(-w, -h + w); bg.arc(0, -h + w, w, Math.PI, 0); bg.lineTo(w * 0.86, h); };
-    u(); bg.closePath(); const f = bg.createLinearGradient(0, -h, 0, h); f.addColorStop(0, 'rgba(190,255,246,.34)'); f.addColorStop(0.5, 'rgba(120,230,220,.14)'); f.addColorStop(1, 'rgba(120,230,220,0)'); bg.fillStyle = f; bg.fill();
-    bg.lineCap = 'round'; bg.lineJoin = 'round'; u(); bg.lineWidth = RP * 0.032; bg.strokeStyle = 'rgba(190,255,246,.3)'; bg.save(); bg.translate(1, 1.4); bg.stroke(); bg.restore();
+    u(); bg.closePath(); const f = bg.createLinearGradient(0, -h, 0, h); f.addColorStop(0, `rgba(${pale},.34)`); f.addColorStop(0.5, `rgba(${pale},.13)`); f.addColorStop(1, `rgba(${pale},0)`); bg.fillStyle = f; bg.fill();
+    bg.lineCap = 'round'; bg.lineJoin = 'round'; u(); bg.lineWidth = RP * 0.032; bg.strokeStyle = `rgba(${pale},.3)`; bg.save(); bg.translate(1, 1.4); bg.stroke(); bg.restore();
     u(); bg.lineWidth = RP * 0.026; bg.strokeStyle = slot; bg.stroke();
     [-1, 1].forEach(k => { bg.beginPath(); bg.arc(k * w * 0.86, h, RP * 0.022, 0, TAU); bg.fillStyle = slot; bg.fill(); });
     bg.restore();
-    if (st.labels) label(n, RP * 0.07, 'rgba(240,255,252,.94)');
+    if (st.labels) label(n, RP * 0.07, wood ? 'rgba(40,18,4,.95)' : 'rgba(240,255,252,.94)');
   });
 }
 function drawBody() {
@@ -631,6 +654,16 @@ function arrow(a, b, c, grown) {   // the way from the note just played to the n
   [['rgba(10,16,22,.75)', 7], [`rgb(${c})`, 3.5]].forEach(([col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.moveTo(x1 - ux * h - uy * h * 0.7, y1 - uy * h + ux * h * 0.7); g.lineTo(x1, y1); g.lineTo(x1 - ux * h + uy * h * 0.7, y1 - uy * h - ux * h * 0.7); g.stroke(); });
 }
 const LIGHT = { hand: '120,235,255', tongue: '255,214,70', steel: '255,166,0' };
+function ring(n, beat) {   // white, with a dark edge, so it shows up on every colour and on bare metal
+  const w = Math.max(4.5, RP * 0.03) * (0.8 + 0.35 * beat); g.save(); notePath(n, 1.05); g.lineJoin = 'round'; g.lineWidth = w + 4; g.strokeStyle = 'rgba(8,14,20,.85)'; g.stroke(); g.lineWidth = w; g.strokeStyle = '#fff'; g.stroke(); g.restore();
+}
+function startHere(n, now) {   // a small sign on the drum itself, pointing at the first note
+  const z = clamp(RP * 0.075, 14, 22), far = kindOf() === 'tongue' ? Math.max(n.rx, n.ry) : Math.max(n.rx, n.ry) * 1.1, up = n.y - far - z * 3.4 > 0 && n.y > CY - RP * 0.45, bob = calm ? 0 : Math.sin(now / 260) * 3, h = z * 1.9;
+  g.save(); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; const w = g.measureText('Start here').width + z * 1.5, x = clamp(n.x, w / 2 + 3, W - w / 2 - 3), tip = up ? n.y - far - 9 + bob : n.y + far + 9 - bob, y = up ? tip - z * 0.6 - h / 2 : tip + z * 0.6 + h / 2, dir = up ? 1 : -1;
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.fillStyle = '#fff'; g.beginPath(); const l = x - w / 2, t = y - h / 2, q = h / 2; g.moveTo(l + q, t); g.arcTo(l + w, t, l + w, t + h, q); g.arcTo(l + w, t + h, l, t + h, q); g.arcTo(l, t + h, l, t, q); g.arcTo(l, t, l + w, t, q); g.closePath();
+  const bx = clamp(n.x, l + q + z * 0.6, l + w - q - z * 0.6); g.moveTo(bx - z * 0.6, y + dir * (h / 2 - 1)); g.lineTo(n.x, tip); g.lineTo(bx + z * 0.6, y + dir * (h / 2 - 1)); g.closePath(); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#101418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Start here', x, y + 1); g.restore();
+}
 function drawLights() {
   const c = LIGHT[kindOf()], now = performance.now(), beat = calm ? 0.8 : 0.72 + 0.28 * Math.sin(now / 230);
   const lamp = (n, fill, line, wide, dash) => { g.save(); notePath(n, 1); if (fill) { g.fillStyle = `rgba(${c},${fill})`; g.fill(); } if (dash) g.setLineDash([5, 5]); g.lineWidth = wide; g.strokeStyle = `rgba(${c},${line})`; g.stroke(); g.restore();
@@ -642,11 +675,12 @@ function drawLights() {
     if (song.walk && song.last) lamp(song.last, 0.16, 0.7, 2.5);           // the note just played stays gently lit while you listen to it
     if (now <= quiet) drawBadges();
     if (cur && now > quiet) {
-      lamp(cur.n, 0.3 + 0.38 * beat, 1, 4);
-      if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(cur.n, 1 + k * 0.35); g.lineWidth = 3 * (1 - k); g.strokeStyle = `rgba(${c},${0.8 * (1 - k)})`; g.stroke(); g.restore(); }
+      lamp(cur.n, 0.3 + 0.38 * beat, 1, 2); ring(cur.n, beat);
+      if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(cur.n, 1 + k * 0.35); g.lineWidth = 4 * (1 - k); g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; g.stroke(); g.restore(); }
       drawBadges(); if (song.walk && song.last) arrow(song.last, cur.n, c, calm ? 1 : Math.min(1, (now - quiet) / 450));
       let more = 1; while (at + more <= lastOf() && song.steps[at + more] && song.steps[at + more].n === cur.n) more++;
       if (more > 1) { const q = Math.max(11, RP * 0.06), x = cur.n.x + Math.min(cur.n.rx, cur.n.ry) * 0.72, y = cur.n.y - Math.min(cur.n.rx, cur.n.ry) * 0.72; g.fillStyle = '#101418'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = `rgb(${c})`; g.font = `800 ${Math.round(q * 1.05)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + more, x, y + 0.5); }
+      if (song.fresh && !memory) startHere(cur.n, now);
     }
   }
 }
@@ -746,13 +780,13 @@ const HINTS = {
 };
 function dress() {   // everything on the page that changes with the instrument
   const kind = kindOf(), steel = kind === 'steel', list = steel ? GUIDES : kind === 'tongue' ? TONGUES : SCALES;
-  document.documentElement.dataset.kind = kind; document.getElementById('sub').textContent = 'a playable ' + VOICES[st.voice].name.toLowerCase() + ' · OJ Maestro';
+  document.documentElement.dataset.kind = kind; document.documentElement.classList.toggle('wood', !!VOICES[st.voice].wood); document.getElementById('sub').textContent = 'a playable ' + VOICES[st.voice].name.toLowerCase() + ' · OJ Maestro';
   document.getElementById('hint').innerHTML = steel && st.guide ? '<b>Follow the numbers.</b> To go up a tone, miss one pad and hit the next, going anticlockwise. The same number nearer the middle is an octave higher.' : HINTS[kind]; document.getElementById('gu').hidden = kind !== 'hand';
   document.getElementById('scaleLbl').textContent = steel ? 'Show me' : 'Scale';
   sSel.innerHTML = list.map((s, i) => `<option value="${i}">${s.name}</option>`).join(''); sSel.value = steel ? st.guide : kind === 'tongue' ? st.tongue : st.scale; kSel.disabled = steel && !st.guide;
 }
 kSel.innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
-vSel.innerHTML = VOICES.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
+vSel.innerHTML = [0, 1, 3, 2].map(i => `<option value="${i}">${VOICES[i].name}</option>`).join('');
 kSel.value = st.key; vSel.value = st.voice; dress();
 sSel.addEventListener('change', () => { if (kindOf() === 'steel') { st.guide = +sSel.value; dress(); } else if (kindOf() === 'tongue') st.tongue = +sSel.value; else st.scale = +sSel.value; buildNotes(); });
 kSel.addEventListener('change', () => { st.key = +kSel.value; buildNotes(); });
@@ -833,12 +867,12 @@ function keepUp() {
   wait = late < 0 ? wait * 0.55 : late < 650 ? wait * 0.8 : late > 1600 ? LISTEN : wait; wait = clamp(wait, 120, LISTEN);
 }
 const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
-function restart(from) { wait = LISTEN; paused = -1; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[at].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
+function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
   if (mode !== 'tune' || !song) return; if (hearing) { pause(); return; }
   if (n !== song.steps[at].n) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
-  at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
+  song.fresh = false; at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
   if (song.bit && at > song.bit[1]) { clearTimeout(telling); song.last = null; at = song.bit[0]; song.round++; quiet = performance.now() + 700; stripAt(at); say(`That’s ${song.round} time${song.round > 1 ? 's' : ''}. And again.`); return; }
   stripAt(song.walk && at < song.steps.length ? at - 1 : at);
   if (song.walk) clearTimeout(telling);
@@ -855,12 +889,12 @@ let heardFrom = 0, choosing = 0;
 function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; $('bHear').classList.remove('on'); }
 let paused = -1, playingAt = 0;
 function pause() {   // stop where it has got to, so you can carry on from there
-  const i = playingAt; restart(i); paused = i; say('Paused. Tap Listen to carry on, or play on from here.');
+  const i = playingAt; restart(i); paused = i; say('Paused. Listen carries on from here.');
 }
 function hear() {
   if (hearing) { pause(); return; } start(); if (choosing) { choosing = 0; showBit(); }
   const from = at; if (paused !== at) heardFrom = song.bit ? song.bit[0] : at; restart(paused === from ? from : heardFrom); $('bHear').textContent = 'Pause'; $('bHear').classList.add('on'); say('Listen and watch…'); let i = playingAt = at; const stop = lastOf();
-  const go = () => { const x = i <= stop && song.steps[i]; if (!x) { restart(heardFrom); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); stripAt(i); playingAt = i; i++; hearing = setTimeout(go, x.d * song.beat / pace); };
+  const go = () => { const x = i <= stop && song.steps[i]; if (!x) { restart(heardFrom); return; } strike(x.n, 0.4, 0.72); stripAt(i); playingAt = i; i++; hearing = setTimeout(go, x.d * song.beat / pace); };
   hearing = setTimeout(go, 350);
 }
 // chords: only the ones this drum really has all the notes for
@@ -954,9 +988,9 @@ function pick(i) {   // a note in the written tune was tapped
   if (choosing === 1) { song.bit = null; choosing = 2; song.first = i; lit = i; stripAt(i); say('Now tap the last note.'); return; }
   if (choosing === 2) {
     let a = Math.min(song.first, i), z = Math.max(song.first, i); if (a === z) { say('Tap a different note to end on.'); return; }
-    choosing = 0; song.bit = [a, z]; song.round = 0; showBit(); restart(a); say(`${z - a + 1} notes, round and round. Tap the glowing one.`); return;
+    choosing = 0; song.bit = [a, z]; song.round = 0; showBit(); restart(a); say(`${z - a + 1} notes, round and round. Tap ${song.steps[a].n.name} to start.`); return;
   }
-  if (song.bit) i = clamp(i, song.bit[0], song.bit[1]); restart(i); say(i ? 'Starting from here.' : 'From the beginning.');
+  if (song.bit) i = clamp(i, song.bit[0], song.bit[1]); restart(i); say(`${i ? 'Starting from here' : 'From the beginning'}. Tap ${song.steps[i].n.name}.`);
 }
 function showBit() { const on = !!(song && song.bit) || choosing > 0, b = $('bBit'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = song && song.bit ? 'Whole tune' : choosing ? 'Cancel' : 'Repeat a bit'; }
 $('bBit').addEventListener('click', () => {
@@ -1066,18 +1100,18 @@ function piano() {   // the notes on this drum, shown on a piano
   return `<svg class="piano" viewBox="-6 0 ${x + 12} 96" role="img" aria-label="Piano keyboard with this drum's notes coloured in">${a}${b}${t}</svg>`;
 }
 function helpHTML() {
-  const kind = kindOf(), what = { hand: 'handpan', tongue: 'tongue drum', steel: 'steel pan' }[kind], list = kind === 'steel' ? GUIDES.slice(1) : NOTE_SETS[kind], K = NAMES[st.key], up = iv => letters(iv.map(i => 60 + st.key + i));
+  const kind = kindOf(), wood = VOICES[st.voice].wood, what = wood ? 'wooden tongue drum' : { hand: 'handpan', tongue: 'tongue drum', steel: 'steel pan' }[kind], list = kind === 'steel' ? GUIDES.slice(1) : NOTE_SETS[kind], K = NAMES[st.key], up = iv => letters(iv.map(i => 60 + st.key + i));
   const sec = (h, b, open) => `<details${open ? ' open' : ''}><summary>${h}</summary>${b}</details>`;
   const scales = list.map((q, i) => `<div class="sc"><b>${q.name}</b><span>${ABOUT[kind][q.name]}</span><span class="nt">In ${K}: ${kind === 'steel' ? up(q.iv) : up([...new Set([0].concat(q.iv).map(x => x % 12))].sort((a, b) => a - b))}</span><button class="chip" data-try="${kind === 'steel' ? i + 1 : i}">Try it</button></div>`).join('');
   const cMaj = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
   return sec('What does the 4 in C4 mean?', `<p>The letter is the note. The number is the <b>octave</b>: how high up it is.</p><p><b>C4 is middle C</b> on a piano. C5 is the next C up and C3 is the next C down. The number goes up by one each time you reach a C, so the note just below C4 is B3.</p>${piano()}<p class="key">The coloured keys are the notes on your ${what} now. The dot is middle C. Tap a coloured key to hear it.</p><p>Tap <b>Options</b>, then <b>Notes</b>, to hide the names.</p>`, true)
     + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
-    + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>', steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
+    + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>' + (wood ? '<p>This one is wood, not steel. It is also called a <b>slit drum</b> or <b>log drum</b>. Many real ones are a long box, played with soft rubber beaters. Wood soaks up the sound, so each note is warm and short instead of humming on.</p>' : ''), steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
     + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
     + sec('Learning a tune', '<p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. Tap the first note, then the last, and it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
     + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
     + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
-    + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a sharp, ringing “tak”.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> a sharp “tak”.</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
+    + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a short, dry click, a bit like tapping wood. The edge of a real one doesn’t ring.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> ' + (wood ? 'a hard, woody click.' : 'a sharp “tak”.') + '</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
     + `<p class="key" style="margin-top:14px">This page is about the ${what}. Pick another <b>Drum</b> at the top and it changes to match.</p>`;
 }
 let wasOn = null;
