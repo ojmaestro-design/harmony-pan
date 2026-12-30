@@ -97,6 +97,11 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 #eMsg{min-height:22px;color:var(--ink);font-weight:650}
 @media (max-width:700px),(max-height:900px){body[data-mode=tune] .rv{display:none}}
 @media (prefers-reduced-motion:reduce){.strip .run g{transition:none}}
+html{background-color:var(--bg)}
+@media (display-mode:standalone){html,body{height:100vh}}   /* opened from its Home Screen icon: fill the screen, right to the bottom */
+@media (display-mode:standalone) and (min-width:700px) and (min-height:600px){body{padding-top:calc(env(safe-area-inset-top) + 26px)}}   /* and sit clear of the iPad's blurred status bar */
+#bMark{display:none;width:100%;max-width:420px;height:46px;margin:-4px 0;border:0;border-radius:23px;background:#fff;color:#101418;font:inherit;font-size:17px;font-weight:800;cursor:pointer;touch-action:manipulation}#bMark.end{background:var(--cu)}
+body.marking #bMark{display:block}body.marking #pTune .line{display:none}
 /* only what you need is on show. Options brings out the rest, and anything switched on stays in sight so it can be switched off */
 body:not(.opts) #bLabels,body:not(.opts) .ls,body:not(.opts) .lk,body:not(.opts) .bar.rv,body:not(.opts) #pTune .line2{display:none}
 body:not(.opts) .line3 .chip:not(.on){display:none}body:not(.opts) .line3:not(:has(.on)){display:none}
@@ -109,7 +114,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-vis
 /* on its side: the drum keeps one half to itself, so nothing in the menu can resize it */
 @media (min-aspect-ratio:11/10) and (min-width:560px){
 body{flex-direction:row;gap:14px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
-.side{display:block;order:2;flex:0 0 clamp(290px,34vw,400px);min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:2px}.side::-webkit-scrollbar{display:none}
+.side{display:block;order:2;flex:0 0 clamp(290px,34vw,400px);min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px}.side::-webkit-scrollbar{display:none}
 footer{margin-top:16px}.pane .chip{padding:0 10px}
 }
 @media (min-aspect-ratio:11/10) and (min-width:560px) and (min-height:600px){body.opts[data-mode=tune] .rv{display:grid}footer{margin-top:26px;gap:16px}.pane.col{gap:12px}}
@@ -165,11 +170,12 @@ footer{margin-top:16px}.pane .chip{padding:0 10px}
 <footer>
   <div class="seg" role="group" aria-label="What to do"><button id="mFree" aria-pressed="true">Just play</button><button id="mTune" aria-pressed="false">Learn</button><button id="mChord" aria-pressed="false">Chords</button></div>
   <div class="pane" id="pFree">
-    <button id="gu" aria-label="Gu bass">Gu</button>
-    <div class="hint" id="hint"><b>Centre</b> of a note is warm, its <b>edge</b> is bright, the steel <b>between</b> notes knocks and the <b>rim</b> slaps.</div>
+    <button id="gu" aria-label="Bass, the Gu">Bass</button>
+    <div class="hint" id="hint"><b>Centre</b> of a note is warm, its <b>edge</b> is bright. The steel <b>between</b> knocks and the <b>rim</b> clicks.<br><b>Bass</b> is the Gu, the hole underneath. Tap it along with the notes.</div>
   </div>
   <div class="pane col" id="pTune" hidden>
     <div class="line"><select id="tune" aria-label="Scale or tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button><button class="chip" id="bEdit" hidden>Edit</button></div>
+    <button id="bMark">Start of the bit</button>
     <div class="strip" id="strip" hidden></div>
     <input type="range" id="spot" min="0" value="0" aria-label="Where in the tune" hidden>
     <p id="say" role="status"></p>
@@ -670,6 +676,7 @@ function drawLights() {
     if (fill && st.labels) { const z = RP * (kindOf() === 'steel' ? [0.082, 0.066, 0.056][n.ring] : 0.074); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const dark = kindOf() === 'steel'; g.lineWidth = z * 0.28; g.lineJoin = 'round'; g.strokeStyle = dark ? 'rgba(255,225,160,.75)' : 'rgba(8,20,26,.75)'; g.strokeText(n.name, n.x, n.y); g.fillStyle = dark ? '#101418' : '#fff'; g.fillText(n.name, n.x, n.y); } };
   if (mode === 'chord') notes.forEach(n => { if (n.inChord) lamp(n, 0.42, 1, 3.5); });
   if (!(mode === 'tune' && song && (!hearing || memory))) drawBadges();
+  if (mode === 'tune' && song && hearing && played.length) { const q = played[played.length - 1]; ring(song.steps[q.i].n, Math.max(0, 1 - (now - q.t) / 350)); }
   if (mode === 'tune' && song && !hearing && (!memory || now > quiet + 5000 || now < song.hint)) {
     const cur = song.steps[at], nxt = song.steps[song.bit && at === song.bit[1] ? song.bit[0] : at + 1]; if (!song.walk && nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
     if (song.walk && song.last) lamp(song.last, 0.16, 0.7, 2.5);           // the note just played stays gently lit while you listen to it
@@ -870,7 +877,7 @@ const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
 function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
-  if (mode !== 'tune' || !song) return; if (hearing) { pause(); return; }
+  if (mode !== 'tune' || !song) return; if (choosing) return; if (hearing) { pause(); return; }
   if (n !== song.steps[at].n) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
   song.fresh = false; at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
   if (song.bit && at > song.bit[1]) { clearTimeout(telling); song.last = null; at = song.bit[0]; song.round++; quiet = performance.now() + 700; stripAt(at); say(`That’s ${song.round} time${song.round > 1 ? 's' : ''}. And again.`); return; }
@@ -886,16 +893,23 @@ function heard(n) {   // a note was tapped
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
 }
 let heardFrom = 0, choosing = 0;
-function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; $('bHear').classList.remove('on'); }
+function stopHearing() { if (choosing) { choosing = 0; showBit(); } clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; $('bHear').classList.remove('on'); }
 let paused = -1, playingAt = 0;
 function pause() {   // stop where it has got to, so you can carry on from there
   const i = playingAt; restart(i); paused = i; say('Paused. Listen carries on from here.');
 }
-function hear() {
-  if (hearing) { pause(); return; } start(); if (choosing) { choosing = 0; showBit(); }
-  const from = at; if (paused !== at) heardFrom = song.bit ? song.bit[0] : at; restart(paused === from ? from : heardFrom); $('bHear').textContent = 'Pause'; $('bHear').classList.add('on'); say('Listen and watch…'); let i = playingAt = at; const stop = lastOf();
-  const go = () => { const x = i <= stop && song.steps[i]; if (!x) { restart(heardFrom); return; } strike(x.n, 0.4, 0.72); stripAt(i); playingAt = i; i++; hearing = setTimeout(go, x.d * song.beat / pace); };
-  hearing = setTimeout(go, 350);
+let cue = 0, played = [];                                                  // the note to play next, and when each one sounded
+function hear(lead) {
+  if (hearing) { pause(); return; } start();
+  const from = at; if (paused !== at) heardFrom = song.bit ? song.bit[0] : at; restart(paused === from ? from : heardFrom); $('bHear').textContent = 'Pause'; $('bHear').classList.add('on'); say('Listen and watch…'); cue = playingAt = at; played = [];
+  hearing = setTimeout(playOn, lead || 350);
+}
+function playOn() {
+  const x = cue <= lastOf() && song.steps[cue];
+  if (!x && choosing === 2) { markEnd(song.steps.length - 1); return; }
+  if (!x && choosing === 1) { cue = 0; say('That’s the end. Here it is again.'); hearing = setTimeout(playOn, 900); return; }
+  if (!x) { restart(heardFrom); return; }
+  strike(x.n, 0.4, 0.72); stripAt(cue); played.push({ i: cue, t: performance.now() }); if (played.length > 12) played.shift(); playingAt = cue; cue++; hearing = setTimeout(playOn, x.d * song.beat / pace);
 }
 // chords: only the ones this drum really has all the notes for
 function chordList() {
@@ -926,7 +940,7 @@ function setMode(m) {
   if (m === 'tune') { listTunes(); loadTune(); } if (m === 'chord') listChords();
 }
 $('mFree').addEventListener('click', () => setMode('free')); $('mTune').addEventListener('click', () => setMode('tune')); $('mChord').addEventListener('click', () => setMode('chord'));
-$('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', hear); $('bAgain').addEventListener('click', () => { if (choosing) { choosing = 0; showBit(); } restart(); });
+$('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', () => hear()); $('bAgain').addEventListener('click', () => { restart(); });
 [sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); else if (mode === 'tune' && song && song.walk) loadTune(); }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) pause(); });
 
@@ -974,7 +988,7 @@ let stripW = 0, slid = 0, lit = 0;
 function drawNear(i) {
   const run = $('strip').querySelector('.run g'), block = Math.floor(i / 16) * 16, a = Math.max(0, block - 24), z = Math.min(bits.length, block + 56), part = a + '-' + z;
   if (part !== drawn) { run.innerHTML = bits.slice(a, z).join(''); drawn = part; }
-  const e = song.bit; [...run.querySelectorAll('.st')].forEach((q, j) => { const k = a + j, c = q.classList; c.toggle('on', k === lit); c.toggle('done', k < lit && !e); c.toggle('in', !!e && k >= e[0] && k <= e[1]); c.toggle('out', !!e && (k < e[0] || k > e[1])); });
+  const e = song.bit, m = choosing === 2 && song.first; [...run.querySelectorAll('.st')].forEach((q, j) => { const k = a + j, c = q.classList; c.toggle('on', k === lit); c.toggle('done', k < lit && !e && !(m !== false && k >= m)); c.toggle('in', e ? k >= e[0] && k <= e[1] : m !== false && k >= m && k <= lit); c.toggle('out', !!e && (k < e[0] || k > e[1])); });
 }
 function slideTo(v) { slid = v; $('strip').querySelector('.run g').style.transform = `translateX(${v}px)`; }
 const slideMin = () => Math.min(0, $('strip').clientWidth - stripW);
@@ -985,26 +999,30 @@ function stripAt(i) {
 }
 const nearest = x => { let a = 0, z = xs.length - 1; while (a < z) { const m = (a + z) >> 1; if (xs[m] < x) a = m + 1; else z = m; } return a && x - xs[a - 1] < xs[a] - x ? a - 1 : a; };
 function pick(i) {   // a note in the written tune was tapped
-  if (choosing === 1) { song.bit = null; choosing = 2; song.first = i; lit = i; stripAt(i); say('Now tap the last note.'); return; }
-  if (choosing === 2) {
-    let a = Math.min(song.first, i), z = Math.max(song.first, i); if (a === z) { say('Tap a different note to end on.'); return; }
-    choosing = 0; song.bit = [a, z]; song.round = 0; showBit(); restart(a); say(`${z - a + 1} notes, round and round. Tap ${song.steps[a].n.name} to start.`); return;
-  }
   if (song.bit) i = clamp(i, song.bit[0], song.bit[1]); restart(i); say(`${i ? 'Starting from here' : 'From the beginning'}. Tap ${song.steps[i].n.name}.`);
 }
-function showBit() { const on = !!(song && song.bit) || choosing > 0, b = $('bBit'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = song && song.bit ? 'Whole tune' : choosing ? 'Cancel' : 'Repeat a bit'; }
+function showBit() { const on = !!(song && song.bit) || choosing > 0, b = $('bBit'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = song && song.bit ? 'Whole tune' : choosing ? 'Cancel' : 'Repeat a bit'; document.body.classList.toggle('marking', choosing > 0); $('bMark').classList.toggle('end', choosing === 2); $('bMark').textContent = choosing === 2 ? 'End of the bit' : 'Start of the bit'; }
+// choosing a part by ear: it plays, and you tap when your bit starts and again when it ends
+const sounding = ago => { const t = performance.now() - ago; let i = 0; while (i < played.length - 1 && played[i + 1].t <= t) i++; return played[i].i; };   // which note was sounding a moment ago: everyone taps a little late
 $('bBit').addEventListener('click', () => {
-  if (!song) return; if (song.bit || choosing) { song.bit = null; choosing = 0; showBit(); restart(at); say('Back to the whole tune.'); return; }
-  stopHearing(); if (written === 'off') setWritten('names'); choosing = 1; showBit(); say('Tap the first note, in the written tune.');
+  if (!song) return; if (song.bit || choosing) { stopHearing(); song.bit = null; showBit(); restart(at); say('Back to the whole tune.'); return; }
+  if (at >= song.steps.length - 2) at = 0; stopHearing(); hear(); choosing = 1; showBit(); say('Tap the button when your bit starts.');
 });
-$('spot').addEventListener('input', () => { if (!song) return; const v = +$('spot').value; if (choosing) { stripAt(v); return; } restart(song.bit ? clamp(v, song.bit[0], song.bit[1]) : v); });
+$('bMark').addEventListener('click', () => {
+  if (!played.length) return; if (choosing === 1) { song.first = sounding(450); choosing = 2; showBit(); drawNear(lit); say('Now tap it when your bit ends.'); return; }
+  if (choosing === 2) markEnd(sounding(250));
+});
+function markEnd(z) {
+  const a = Math.min(song.first, song.steps.length - 2); z = clamp(z, a + 1, song.steps.length - 1); stopHearing(); song.bit = [a, z]; song.round = 0; showBit(); restart(a); hear(900); say('Here’s your bit…');
+}
+$('spot').addEventListener('input', () => { if (!song) return; const v = +$('spot').value; if (choosing) { cue = choosing === 2 ? Math.max(v, song.first) : v; played = []; clearTimeout(hearing); hearing = setTimeout(playOn, 250); stripAt(cue); return; } restart(song.bit ? clamp(v, song.bit[0], song.bit[1]) : v); });
 { let hold = null; const el = $('strip');
-  el.addEventListener('pointerdown', e => { if (!song || !xs.length) return; if (hearing) pause(); const m = new DOMMatrix(getComputedStyle(el.querySelector('.run g')).transform); slid = m.e; hold = { x: e.clientX, from: slid, far: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+  el.addEventListener('pointerdown', e => { if (!song || !xs.length || choosing) return; if (hearing) pause(); const m = new DOMMatrix(getComputedStyle(el.querySelector('.run g')).transform); slid = m.e; hold = { x: e.clientX, from: slid, far: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
   el.addEventListener('pointermove', e => { if (!hold || e.pointerId !== hold.id) return; const d = e.clientX - hold.x; if (!hold.far && Math.abs(d) < 7) return; hold.far = true; el.classList.add('drag'); if (stripW <= el.clientWidth) return; slideTo(clamp(hold.from + d, slideMin(), 0)); drawNear(nearest(el.clientWidth / 2 - slid)); });
   const end = e => { if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null; el.classList.remove('drag'); if (!h.far && e.type === 'pointerup') pick(nearest(e.clientX - el.getBoundingClientRect().left - h.from)); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
-function setWritten(w) { written = w; if (w === 'off' && choosing) { choosing = 0; showBit(); } try { localStorage.setItem('hp-written', w); } catch (e) {} document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); writeStrip(); stripAt(at); }
+function setWritten(w) { written = w; try { localStorage.setItem('hp-written', w); } catch (e) {} document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); writeStrip(); stripAt(at); }
 document.querySelectorAll('[data-w]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.w === written); b.addEventListener('click', () => setWritten(b.dataset.w)); });
 // how fast Listen plays. It can be changed while the tune is going
 let pace = 1; const PACES = [[1, 'Full speed'], [0.7, 'Slower'], [0.45, 'Slow']];
@@ -1108,10 +1126,10 @@ function helpHTML() {
     + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
     + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>' + (wood ? '<p>This one is wood, not steel. It is also called a <b>slit drum</b> or <b>log drum</b>. Many real ones are a long box, played with soft rubber beaters. Wood soaks up the sound, so each note is warm and short instead of humming on.</p>' : ''), steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
     + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
-    + sec('Learning a tune', '<p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. Tap the first note, then the last, and it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
+    + sec('Learning a tune', '<p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. It plays, and you tap the big button when your bit starts and again when it ends. Then it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
     + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
     + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
-    + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a short, dry click, a bit like tapping wood. The edge of a real one doesn’t ring.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> ' + (wood ? 'a hard, woody click.' : 'a sharp “tak”.') + '</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
+    + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a short, dry click, a bit like tapping wood. The edge of a real one doesn’t ring.</li><li><b>Bass:</b> the <b>Gu</b> (say “goo”), a hole underneath a real one. It makes a deep boom. Tap it along with the notes.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> ' + (wood ? 'a hard, woody click.' : 'a sharp “tak”.') + '</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
     + `<p class="key" style="margin-top:14px">This page is about the ${what}. Pick another <b>Drum</b> at the top and it changes to match.</p>`;
 }
 let wasOn = null;
