@@ -189,15 +189,28 @@ function renderReal(f, part) {
   // no two notes on a real pan are quite alike: each keeps its own small quirks
   let sd = Math.round(69 + 12 * Math.log2(f / 440)) * 7919; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 * 2 - 1; };
   [[1, 2.5], [2, 2], [3, 5], [4, 3], [6, 3.5]].forEach(([h, a]) => { const g = rnd() * a; if (Math.abs(g) > 0.2) tilt(d, 'peak', f * h, g, 4); });
-  if (part === 'edge') { tilt(d, 'peak', f, -1, 2); tilt(d, 'shelf', f * 3, 2, 0.7); } else { tilt(d, 'peak', f, f < 400 ? 7 : 5, 1.6); tilt(d, 'shelf', f * 3.2, -4.5, 0.7); }
+  if (part === 'edge') { tilt(d, 'peak', f, -1, 2); tilt(d, 'shelf', f * 3, 2, 0.7); } else { tilt(d, 'peak', f, f < 400 ? 7 : 5 + 7 * clamp(Math.log2(f / 560) / 0.6, 0, 1), 1.6); tilt(d, 'shelf', f * 3.2, -4.5, 0.7); }
   // on a real pan the deep part of the note hums on after the bright part has gone
-  const size = h => { const a = Math.floor(rate * 0.025), e = Math.min(n, a + Math.floor(rate * 0.06)), w = TAU * f * h / rate; let c = 0, q = 0; for (let i = a; i < e; i++) { c += d[i] * Math.cos(w * i); q += d[i] * Math.sin(w * i); } return 2 * Math.hypot(c, q) / (e - a); };
+  const lowK = 1 - clamp(Math.log2(f / 760) / 0.48, 0, 1), size = h => { const a = Math.floor(rate * 0.025), e = Math.min(n, a + Math.floor(rate * 0.06)), w = TAU * f * h / rate; let c = 0, q = 0; for (let i = a; i < e; i++) { c += d[i] * Math.cos(w * i); q += d[i] * Math.sin(w * i); } return lowK * 2 * Math.hypot(c, q) / (e - a); };
   const long = clamp(Math.pow(430 / f, 0.4), 0.6, 1.25), s1 = size(1) * clamp(Math.pow(523 / f, 0.8), 1, 1.75), s2 = size(2);
   addSwell(d, f * 0.9991, s1 * 0.4, 0.5 * long, 0.07, 0); addSwell(d, f * 1.0009, s1 * 0.3, 0.42 * long, 0.09, 0);
   addSwell(d, f * 1.9978, s2 * 0.17, 0.4 * long, 0.08, 0); addSwell(d, f * 2.0019, s2 * 0.14, 0.33 * long, 0.1, 0); addSwell(d, f * 4.003, s2 * 0.05, 0.25 * long, 0.05, 0);
   let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i]));
+  // High notes: sped up this far, the recording's shimmer turns to buzz and its knock to a squeak. So keep only the real
+  // hit at the very start, and let a small, tight, high note ring as it would: mostly one pure pitch, its octave, and the pan humming under it
+  const hi = clamp(Math.log2(f / 760) / 0.48, 0, 1), edge = part === 'edge';
+  if (hi > 0) {
+    for (let i = 0; i < n2; i++) { const t = i / rate; d[i] *= 1 - hi * (1 - 0.24 - 0.5 * Math.exp(-t / 0.018)); }
+    const T = Math.pow(1046 / f, 0.5), A = m * hi;
+    const q = rnd() * 0.8;                                                   // each note shimmers at its own speed
+    addSwell(d, f - 0.8, A * 0.4, 0.26 * T, 0.0015, 0.0035); addSwell(d, f + 1.9 + q, A * 0.2, 0.36 * T, 0.004, 0.0035);
+    addSwell(d, f * 2 - 3 - q, A * (edge ? 0.34 : 0.26), 0.2 * T, 0.008, 0.002); addSwell(d, f * 2 + 4 + q, A * (edge ? 0.26 : 0.2), 0.17 * T, 0.016, 0.002);   // two octaves a hair apart: the metal
+    addSwell(d, f * 3.012, A * (edge ? 0.1 : 0.06), 0.1 * T, 0.002, 0); addSwell(d, f * 3.985, A * (edge ? 0.13 : 0.08), 0.1 * T, 0.006, 0); addSwell(d, f * 4.02, A * (edge ? 0.1 : 0.06), 0.08 * T, 0.01, 0);
+    addSwell(d, f / 2 + 0.4, A * 0.075, 0.4, 0.03, 0); addSwell(d, f * 0.749, A * 0.03, 0.3, 0.03, 0);              // the bigger notes just outside it
+    [[410, 0.1, 0.03], [690, 0.09, 0.026], [1130, 0.07, 0.02]].forEach(([q, a, t]) => addMode(d, q * (1 + rnd() * 0.03), a * A, t));   // the stick knocking the bowl: the same bowl whatever the note
+  }
   [[1.5, 0.014], [2 / 3, 0.012], [0.5, 0.008]].forEach(([h, a]) => addSwell(d, f * h * 1.001, a * m, 0.32, 0.04, 0));   // the notes beside it ring along
-  finish(d, 0.0003, clamp(0.56 * Math.pow(400 / f, 0.12), 0.44, 0.58));
+  finish(d, 0.0003, clamp(0.56 * Math.pow(400 / f, 0.12), 0.44, 0.58) * (1 - 0.14 * hi));
   return b;
 }
 function renderSteel(f, part) {
