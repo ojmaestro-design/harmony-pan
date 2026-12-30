@@ -55,7 +55,29 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 #say{font-size:12.5px;color:var(--ink);text-align:center;min-height:17px;margin:0}
 #chords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #chords .chip{min-width:50px;padding:0 8px;font-size:15px;touch-action:manipulation}
-button:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+#help{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(10px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+#help[hidden]{display:none}
+#help .in{max-width:680px;margin:0 auto}
+#help .top{position:sticky;top:calc(-1 * max(10px,env(safe-area-inset-top)));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:var(--bg);z-index:2}
+#help h2{font-size:20px;margin:0}
+#help details{border-top:1px solid rgba(255,255,255,.14)}
+#help details:last-of-type{border-bottom:1px solid rgba(255,255,255,.14)}
+#help summary{padding:15px 2px;font-size:16.5px;font-weight:750;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+#help summary::-webkit-details-marker{display:none}
+#help summary::after{content:'+';color:var(--cu);font-size:24px;line-height:1;font-weight:500}
+#help details[open] summary::after{content:'–'}
+#help p,#help li{font-size:15.5px;line-height:1.5;margin:0 0 11px}
+#help ul{margin:0 0 6px;padding-left:20px}
+#help .piano{display:block;width:100%;height:auto;margin:4px 0 8px;touch-action:manipulation}
+#help .key{font-size:13.5px;color:var(--dim)}
+#help .sc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:0 0 14px}
+#help .sc b{font-size:16px}
+#help .sc span{grid-column:1;font-size:15px;line-height:1.45}
+#help .sc .nt{color:var(--cu);font-weight:700}
+#help .sc button{grid-column:2;grid-row:1/4}
+#help .dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#help .dots i{font-style:normal;font-weight:800;font-size:14px;min-width:44px;text-align:center;padding:7px 4px;border-radius:12px;color:#fff}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
 @media (min-width:900px) and (max-height:900px){footer{flex-direction:row;justify-content:center;gap:22px}.seg{width:330px}.pane{width:auto;min-width:430px;min-height:64px}}
 #gu{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cu) 55%,transparent);background:radial-gradient(circle at 40% 35%,#4a3424,#1c130d);color:var(--cu);font:inherit;font-size:15px;font-weight:800;touch-action:none;cursor:pointer;box-shadow:inset 0 3px 8px rgba(0,0,0,.6)}
 #gu.hit{background:radial-gradient(circle at 40% 35%,#7a5333,#2a1c12)}
@@ -91,6 +113,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-of
   <div><h1>Harmony Pan</h1><p id="sub">a playable handpan · OJ Maestro</p></div>
   <div class="tog">
     <button class="chip on" id="bLabels" aria-pressed="true">Notes</button>
+    <button class="chip" id="bHelp">Help</button>
   </div>
 </header>
 <div class="bar">
@@ -115,6 +138,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-of
   </div>
   <div class="pane col" id="pChord" hidden><div id="chords"></div><p class="hint" id="chordSay" style="text-align:center;margin:0">Tap a chord to hear it and see its notes.</p></div>
 </footer>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpT" hidden><div class="in"><div class="top"><h2 id="helpT">How it all works</h2><button class="chip on" id="helpX">Close</button></div><div id="helpB"></div></div></div>
 
 <script>
 {
@@ -545,9 +570,7 @@ function arrow(a, b, c) {   // the way from this note to the next one
   [['rgba(10,16,22,.75)', 7], [`rgb(${c})`, 3.5]].forEach(([col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.moveTo(x1 - ux * h - uy * h * 0.7, y1 - uy * h + ux * h * 0.7); g.lineTo(x1, y1); g.lineTo(x1 - ux * h + uy * h * 0.7, y1 - uy * h - ux * h * 0.7); g.stroke(); });
 }
 const LIGHT = { hand: '120,235,255', tongue: '255,214,70', steel: '255,166,0' };
-let rimGlow = 0;
 function drawLights() {
-  if (rimGlow > 0.02) { const i = { hand: 0.875, tongue: 0.945, steel: 0.955 }[kindOf()]; g.beginPath(); g.arc(CX, CY, RP * (1 + i) / 2, 0, TAU); g.lineWidth = RP * (1 - i); g.strokeStyle = `rgba(255,255,255,${0.42 * rimGlow})`; g.stroke(); rimGlow *= 0.88; }
   const c = LIGHT[kindOf()], now = performance.now(), beat = calm ? 0.8 : 0.72 + 0.28 * Math.sin(now / 230);
   const lamp = (n, fill, line, wide, dash) => { g.save(); notePath(n, 1); if (fill) { g.fillStyle = `rgba(${c},${fill})`; g.fill(); } if (dash) g.setLineDash([5, 5]); g.lineWidth = wide; g.strokeStyle = `rgba(${c},${line})`; g.stroke(); g.restore();
     if (fill && st.labels) { const z = RP * (kindOf() === 'steel' ? [0.082, 0.066, 0.056][n.ring] : 0.074); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const dark = kindOf() === 'steel'; g.lineWidth = z * 0.28; g.lineJoin = 'round'; g.strokeStyle = dark ? 'rgba(255,225,160,.75)' : 'rgba(8,20,26,.75)'; g.strokeText(n.name, n.x, n.y); g.fillStyle = dark ? '#101418' : '#fff'; g.fillText(n.name, n.x, n.y); } };
@@ -626,7 +649,7 @@ function hit(x, y, vel) {
   const d = Math.hypot(x - CX, y - CY);
   const rim = RP * { hand: 0.855, tongue: 0.875, steel: 0.905 }[kind];
   if (d < rim) { play(perc.knock, vel * 0.9); ripples.push({ x, y, r: 4, a: 0.5 }); }
-  else if (d < RP * 1.09) { play(perc.tak, vel); rimGlow = 1; ripples.push({ x, y, r: 4, a: 0.8 }); }
+  else if (d < RP * 1.09) { play(perc.tak, vel); ripples.push({ x, y, r: 3, a: 0.4 }); }
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); start(); const r = cv.getBoundingClientRect(); const v = velocity(e), n = hit(e.clientX - r.left, e.clientY - r.top, v); if (n && kindOf() === 'steel') roll(e.pointerId, n, v); if (n) heard(n); }, { passive: false });
 // hold a steel pan note and it rolls: that is how players make a long note
@@ -780,6 +803,50 @@ $('mFree').addEventListener('click', () => setMode('free')); $('mTune').addEvent
 $('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', hear); $('bAgain').addEventListener('click', restart);
 [sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); else if (mode === 'tune' && song && song.walk) loadTune(); }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) restart(); });
+
+/* ---------- help ---------- */
+const ABOUT = {
+  hand: { Kurd: 'The most popular handpan tuning. It is the natural minor scale: thoughtful, but not gloomy. A good one to start on.', 'Celtic minor': 'Minor, with the sixth note left out. Open and folky.', Hijaz: 'Has one extra-wide step in it, which gives it a dramatic, Middle Eastern or Spanish feel.', Integral: 'Minor, with the fourth note left out. Calm and spacious.', Pygmy: 'Built from only five different notes. Dreamy and floating.', SaBye: 'A major scale with the fourth note left out. Bright and hopeful.' },
+  tongue: { 'Five-note': 'The major scale without its two trickiest notes, so anything you play sounds nice. Its proper name is major pentatonic.', Major: 'Doh, re, mi: the one most nursery rhymes use.', Minor: 'Five notes again, but the sadder, bluesier set. Its proper name is minor pentatonic.', Akebono: 'A Japanese-style five-note scale. Quiet and mysterious.', Kurd: 'The favourite handpan tuning, on a tongue drum.' },
+  steel: { Major: 'Doh, re, mi. The steps go tone, tone, semitone, tone, tone, tone, semitone.', Minor: 'The natural minor scale. The steps go tone, semitone, tone, tone, semitone, tone, tone.', 'Five-note': 'The major scale without the fourth and seventh notes. Good for making up tunes. Also called major pentatonic.', Blues: 'Six notes, including the squashed “blue” note in the middle.' }
+};
+const letters = l => [...new Set(l.map(m => NAMES[((m % 12) + 12) % 12]))].join(', ');
+function piano() {   // the notes on this drum, shown on a piano
+  const on = new Set(notes.map(n => n.midi)), lo = Math.floor(Math.min(...on, 60) / 12) * 12, hi = Math.ceil((Math.max(...on, 72) + 1) / 12) * 12, white = [0, 2, 4, 5, 7, 9, 11], ws = [], W1 = 20; let x = 0, a = '', b = '', t = '';
+  for (let m = lo; m <= hi; m++) {
+    const w = white.includes(m % 12), lit = on.has(m), nm = NAMES[m % 12] + (m / 12 - 1 | 0), at = lit ? ` data-m="${m}" style="cursor:pointer"` : '';
+    if (w) { a += `<rect x="${x}" y="0" width="${W1 - 1}" height="74" rx="3" fill="${lit ? 'var(--cu)' : '#e9e6ee'}"${at}><title>${nm}</title></rect>`; if (m % 12 === 0) t += `<text x="${x + W1 / 2 - 0.5}" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">C${m / 12 - 1}</text>`; if (m === 60) t += `<circle cx="${x + W1 / 2 - 0.5}" cy="63" r="4.5" fill="#101418"/>`; x += W1; }
+    else b += `<rect x="${x - 7}" y="0" width="13" height="45" rx="2" fill="${lit ? 'color-mix(in srgb,var(--cu) 72%,#000)' : '#17151c'}" stroke="#17151c"${at}><title>${nm}</title></rect>`;
+  }
+  return `<svg class="piano" viewBox="-6 0 ${x + 12} 96" role="img" aria-label="Piano keyboard with this drum's notes coloured in">${a}${b}${t}</svg>`;
+}
+function helpHTML() {
+  const kind = kindOf(), what = { hand: 'handpan', tongue: 'tongue drum', steel: 'steel pan' }[kind], list = kind === 'steel' ? GUIDES.slice(1) : NOTE_SETS[kind], K = NAMES[st.key], up = iv => letters(iv.map(i => 60 + st.key + i));
+  const sec = (h, b, open) => `<details${open ? ' open' : ''}><summary>${h}</summary>${b}</details>`;
+  const scales = list.map((q, i) => `<div class="sc"><b>${q.name}</b><span>${ABOUT[kind][q.name]}</span><span class="nt">In ${K}: ${kind === 'steel' ? up(q.iv) : up([...new Set([0].concat(q.iv).map(x => x % 12))].sort((a, b) => a - b))}</span><button class="chip" data-try="${kind === 'steel' ? i + 1 : i}">Try it</button></div>`).join('');
+  const cMaj = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  return sec('What does the 4 in C4 mean?', `<p>The letter is the note. The number is the <b>octave</b>: how high up it is.</p><p><b>C4 is middle C</b> on a piano. C5 is the next C up and C3 is the next C down. The number goes up by one each time you reach a C, so the note just below C4 is B3.</p>${piano()}<p class="key">The coloured keys are the notes on your ${what} now. The dot is middle C. Tap a coloured key to hear it.</p><p>Tap <b>Notes</b> at the top of the app to hide the names.</p>`, true)
+    + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
+    + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>', steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
+    + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
+    + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
+    + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
+    + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a sharp, ringing “tak”.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> a sharp “tak”.</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
+    + `<p class="key" style="margin-top:14px">This page is about the ${what}. Pick another drum under Sound and it changes to match.</p>`;
+}
+let wasOn = null;
+function openHelp() { stopHearing(); if (mode === 'tune' && song) restart(); wasOn = document.activeElement; $('helpB').innerHTML = helpHTML(); $('help').hidden = false; $('help').scrollTop = 0; $('helpX').focus(); }
+function closeHelp() { $('help').hidden = true; if (wasOn && wasOn.focus) wasOn.focus(); }
+$('bHelp').addEventListener('click', openHelp); $('helpX').addEventListener('click', closeHelp);
+$('help').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeHelp(); return; } if (e.key !== 'Tab') return;
+  const f = [...$('help').querySelectorAll('button,summary')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+$('helpB').addEventListener('click', e => {
+  const k = e.target.closest('[data-m]'), t = e.target.closest('[data-try]');
+  if (k) { start(); const n = notes.find(x => x.midi === +k.dataset.m); if (n) strike(n, 0.4, 0.75); k.style.opacity = 0.55; setTimeout(() => { k.style.opacity = 1; }, 180); }
+  if (t) { closeHelp(); const key = st.key; setMode('free'); st.key = key; const i = +t.dataset.try, kind = kindOf(); if (kind === 'steel') st.guide = i; else if (kind === 'tongue') st.tongue = i; else st.scale = i; kSel.value = key; dress(); buildNotes(); }
+});
 
 new ResizeObserver(() => layout()).observe(cv);
 try { makeCtx(); } catch (e) {} // prepare sounds before the first tap
