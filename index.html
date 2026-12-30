@@ -564,9 +564,9 @@ function drawBadges() {
   if (kindOf() === 'steel') { notes.forEach(n => { const k = stepOf(n); if (k >= 0) badge(n, k + 1, STEP[k], k === 2 ? '#101418' : '#fff'); }); return; }
   if (mode === 'tune' && song && song.walk) notes.slice().sort((a, b) => a.midi - b.midi).forEach((n, i) => badge(n, i + 1, '#101418'));
 }
-function arrow(a, b, c) {   // the way from this note to the next one
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < 4) return; const ux = dx / d, uy = dy / d, ra = Math.min(a.rx, a.ry) * 0.95, rb = Math.min(b.rx, b.ry) * 1.05, x0 = a.x + ux * ra, y0 = a.y + uy * ra, x1 = b.x - ux * rb, y1 = b.y - uy * rb;
-  if (d < ra + rb + 6) return; const h = RP * 0.055; g.lineCap = 'round';
+function arrow(a, b, c, grown) {   // the way from the note just played to the next one, drawn out gently
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < 4) return; const ux = dx / d, uy = dy / d, ra = Math.min(a.rx, a.ry) * 0.95, rb = Math.min(b.rx, b.ry) * 1.05, x0 = a.x + ux * ra, y0 = a.y + uy * ra, xe = b.x - ux * rb, ye = b.y - uy * rb, ease = 1 - (1 - grown) * (1 - grown), x1 = x0 + (xe - x0) * ease, y1 = y0 + (ye - y0) * ease;
+  if (d < ra + rb + 6 || grown <= 0) return; const h = RP * 0.055; g.lineCap = 'round';
   [['rgba(10,16,22,.75)', 7], [`rgb(${c})`, 3.5]].forEach(([col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.moveTo(x1 - ux * h - uy * h * 0.7, y1 - uy * h + ux * h * 0.7); g.lineTo(x1, y1); g.lineTo(x1 - ux * h + uy * h * 0.7, y1 - uy * h - ux * h * 0.7); g.stroke(); });
 }
 const LIGHT = { hand: '120,235,255', tongue: '255,214,70', steel: '255,166,0' };
@@ -577,12 +577,13 @@ function drawLights() {
   if (mode === 'chord') notes.forEach(n => { if (n.inChord) lamp(n, 0.42, 1, 3.5); });
   if (!(mode === 'tune' && song && !hearing)) drawBadges();
   if (mode === 'tune' && song && !hearing) {
-    const cur = song.steps[at], nxt = song.steps[at + 1]; if (nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
+    const cur = song.steps[at], nxt = song.steps[at + 1]; if (!song.walk && nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
+    if (song.walk && song.last) lamp(song.last, 0.16, 0.7, 2.5);           // the note just played stays gently lit while you listen to it
     if (now <= quiet) drawBadges();
     if (cur && now > quiet) {
       lamp(cur.n, 0.3 + 0.38 * beat, 1, 4);
       if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(cur.n, 1 + k * 0.35); g.lineWidth = 3 * (1 - k); g.strokeStyle = `rgba(${c},${0.8 * (1 - k)})`; g.stroke(); g.restore(); }
-      drawBadges(); if (song.walk && nxt) arrow(cur.n, nxt.n, c);
+      drawBadges(); if (song.walk && song.last) arrow(song.last, cur.n, c, calm ? 1 : Math.min(1, (now - quiet) / 450));
       let more = 1; while (song.steps[at + more] && song.steps[at + more].n === cur.n) more++;
       if (more > 1) { const q = Math.max(11, RP * 0.06), x = cur.n.x + Math.min(cur.n.rx, cur.n.ry) * 0.72, y = cur.n.y - Math.min(cur.n.rx, cur.n.ry) * 0.72; g.fillStyle = '#101418'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = `rgb(${c})`; g.font = `800 ${Math.round(q * 1.05)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + more, x, y + 0.5); }
     }
@@ -726,7 +727,7 @@ function walkNotes(w) {
   const from = 60 + st.key, to = from + (w.two && from + 24 <= 88 ? 24 : 12); return l.filter(n => n.midi >= from && n.midi <= to && !n.off);
 }
 function loadWalk(i) {
-  stopHearing(); const steel = kindOf() === 'steel', w = steel ? WALKS[i] : { name: 'Every note', g: 0 };
+  clearTimeout(telling); stopHearing(); const steel = kindOf() === 'steel', w = steel ? WALKS[i] : { name: 'Every note', g: 0 };
   if (steel) { remember(); st.guide = w.g; } else if (before) putBack();
   dress(); buildNotes(); sSel.disabled = steel; kSel.disabled = steel && !w.g; const l = walkNotes(w), way = l.concat(l.slice(0, -1).reverse());
   song = { name: w.name, walk: true, up: l.length, beat: 520, steps: way.map(n => ({ n, d: 1 })) }; restart(); if (w.two && 84 + st.key > 88) say(`Only one octave fits on the pan in ${NAMES[st.key]}. Tap ${way[0].name} to start.`);
@@ -749,18 +750,26 @@ function listTunes() {
 function remember() { if (!before) before = { scale: st.scale, tongue: st.tongue, guide: st.guide, key: st.key }; }
 function putBack() { if (!before) return; Object.assign(st, before); before = null; kSel.value = st.key; dress(); buildNotes(); }
 function loadTune() {
+  clearTimeout(telling);
   const v = $('tune').value; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
   stopHearing(); const t = TUNES[+$('tune').value], { steps, f } = plan(t); remember();
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
   song = { name: t.name, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; restart();
 }
-function restart() { stopHearing(); at = 0; quiet = performance.now(); say(song.walk ? `Tap ${song.steps[0].n.name}, the glowing one. ${wayTo(song.steps[0].n, song.steps[1].n)}` : 'Tap the glowing note. It waits for you.'); }
+const LISTEN = 1100;                                                       // how long a walk waits before it shows the way on
+let telling = 0;
+function restart() { stopHearing(); clearTimeout(telling); if (song) song.last = null; at = 0; quiet = performance.now(); say(song.walk ? `Tap ${song.steps[0].n.name}, the glowing one.` : 'Tap the glowing note. It waits for you.'); }
 function heard(n) {   // a note was tapped
   if (mode !== 'tune' || !song) return; if (hearing) { restart(); return; }
   if (n !== song.steps[at].n) return;                                      // any other note just plays
   at++; quiet = performance.now() + 130;
-  if (song.walk && at < song.steps.length) { const nx = song.steps[at + 1]; say(at === song.up - 1 ? `${song.steps[at].n.name} is the top. Then back down.` : nx ? wayTo(song.steps[at].n, nx.n) : `Last one: ${song.steps[at].n.name}.`); return; }
+  if (song.walk) clearTimeout(telling);
+  if (song.walk && at < song.steps.length) {
+    song.last = n; quiet = performance.now() + LISTEN; const now = song, i = at; say(`${n.name}${i === song.up ? ', the top note' : ''}`);
+    telling = setTimeout(() => { if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, LISTEN); return;
+  }
+  song.last = null;
   if (at < song.steps.length) { say(`${at} of ${song.steps.length} notes`); return; }
   say(song.walk ? `All the way up and back. Well played!` : `You played ${song.name.replace(/ \(.*/, '')}!`); at = 0; quiet = performance.now() + 1900;
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
@@ -792,7 +801,7 @@ function showChord(c, b) {
   $('chordSay').textContent = `${c.name} is ${NAMES[c.pc[0]]} ${c.kind}: ${c.pc.map(x => NAMES[x]).join(', ')}.`;
 }
 function setMode(m) {
-  stopHearing(); strumming.forEach(clearTimeout); if (mode === 'tune' && m !== 'tune') { song = null; mode = m; putBack(); sSel.disabled = false; } mode = m; notes.forEach(n => { n.inChord = false; });
+  clearTimeout(telling); stopHearing(); strumming.forEach(clearTimeout); if (mode === 'tune' && m !== 'tune') { song = null; mode = m; putBack(); sSel.disabled = false; } mode = m; notes.forEach(n => { n.inChord = false; });
   [['free', 'Free'], ['tune', 'Tune'], ['chord', 'Chord']].forEach(([k, id]) => { $('m' + id).setAttribute('aria-pressed', k === m); $('p' + id).hidden = k !== m; });
   if (m !== 'free') $('start').style.display = 'none';
   if (m === 'chord' && kindOf() === 'steel') { remember(); st.guide = 0; dress(); buildNotes(); kSel.disabled = false; sSel.disabled = true; } else if (m !== 'tune') sSel.disabled = false;
