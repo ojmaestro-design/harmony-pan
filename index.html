@@ -517,10 +517,10 @@ function roll(id, n, v) {
     if (!notes.includes(n)) { unroll(id); return; }
     const h = hands[k % 2], o = hands[(k + 1) % 2];
     swell = clamp(swell + wob() * 0.05, -0.1, 0.12); pace = clamp(pace + wob() * 5 + (100 - pace) * 0.06, 88, 122);   // the speed and strength wander, as arms do
-    strike(n, clamp(h.spot + wob() * 0.1, 0.3, 0.8), v * h.loud * (0.5 + Math.min(k, 10) * 0.022 + swell + wob() * 0.06), true);
-    k++; rolls.set(id, setTimeout(again, Math.max(60, pace + o.late - h.late + wob() * 20)));
+    strike(n, clamp(h.spot + wob() * 0.1, 0.3, 0.8), v * h.loud * (0.62 + Math.min(k, 8) * 0.016 + swell + wob() * 0.06), true);
+    k++; rolls.set(id, setTimeout(again, Math.max(60, pace + (k === 1 ? 10 : 0) + o.late - h.late + wob() * 20)));
   };
-  rolls.set(id, setTimeout(again, 280));
+  rolls.set(id, setTimeout(again, 138));
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => window.addEventListener(ev, e => unroll(e.pointerId)));
 window.addEventListener('blur', () => [...rolls.keys()].forEach(unroll)); document.addEventListener('visibilitychange', () => [...rolls.keys()].forEach(unroll));
