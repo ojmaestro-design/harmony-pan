@@ -96,6 +96,13 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 #eMsg{min-height:22px;color:var(--ink);font-weight:650}
 @media (max-width:700px),(max-height:900px){body[data-mode=tune] .rv{display:none}}
 @media (prefers-reduced-motion:reduce){.strip .run g{transition:none}}
+/* only what you need is on show. Options brings out the rest, and anything switched on stays in sight so it can be switched off */
+body:not(.opts) #bLabels,body:not(.opts) .ls,body:not(.opts) .lk,body:not(.opts) .bar.rv,body:not(.opts) #pTune .line2{display:none}
+body:not(.opts) .line3 .chip:not(.on){display:none}body:not(.opts) .line3:not(:has(.on)){display:none}
+body:not(.opts) .bar{grid-template-columns:minmax(0,1fr)}
+:root[data-kind=steel] body[data-mode=chord]:not(.opts) .lk{display:flex}:root[data-kind=steel] body[data-mode=chord]:not(.opts) .bar{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+#bHear{min-width:72px}.tog{flex:0 0 auto}header>div:first-child{min-width:0}header p,header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-aspect-ratio:11/10) and (min-height:740px){body:not(.opts) .pane:not([hidden]){min-height:150px;align-items:flex-start}body:not(.opts) .pane.col:not([hidden]){align-items:center;justify-content:flex-start}}
 input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
 .side{display:contents}main{order:1}footer{order:2}
 /* on its side: the drum keeps one half to itself, so nothing in the menu can resize it */
@@ -104,8 +111,8 @@ body{flex-direction:row;gap:14px;padding-left:max(12px,env(safe-area-inset-left)
 .side{display:block;order:2;flex:0 0 clamp(290px,34vw,400px);min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:2px}.side::-webkit-scrollbar{display:none}
 footer{margin-top:16px}.pane .chip{padding:0 10px}
 }
-@media (min-aspect-ratio:11/10) and (min-width:560px) and (min-height:600px){body[data-mode=tune] .rv{display:grid}footer{margin-top:26px;gap:16px}.pane.col{gap:12px}}
-@media (min-aspect-ratio:11/10) and (min-width:560px) and (max-height:480px){header p{display:none}.bar{margin-top:6px}footer{margin-top:9px;gap:7px}.pane.col{gap:5px}.seg button{height:34px}.pane .line3{gap:5px}#spot{height:16px}.pane .line3 .chip{font-size:11.5px;padding:0 4px;white-space:nowrap}}
+@media (min-aspect-ratio:11/10) and (min-width:560px) and (min-height:600px){body.opts[data-mode=tune] .rv{display:grid}footer{margin-top:26px;gap:16px}.pane.col{gap:12px}}
+@media (min-aspect-ratio:11/10) and (min-width:560px) and (max-height:480px){header p{display:none}header h1{font-size:16px}header .chip{padding:0 9px}.bar{margin-top:6px}footer{margin-top:9px;gap:7px}.pane.col{gap:5px}.seg button{height:34px}.pane .line3{gap:5px}#spot{height:16px}.pane .line3 .chip{font-size:11.5px;padding:0 4px;white-space:nowrap}}
 #gu{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cu) 55%,transparent);background:radial-gradient(circle at 40% 35%,#4a3424,#1c130d);color:var(--cu);font:inherit;font-size:15px;font-weight:800;touch-action:none;cursor:pointer;box-shadow:inset 0 3px 8px rgba(0,0,0,.6)}
 #gu.hit{background:radial-gradient(circle at 40% 35%,#7a5333,#2a1c12)}
 .hint{font-size:12px;color:var(--dim);line-height:1.35;max-width:300px}
@@ -141,13 +148,14 @@ footer{margin-top:16px}.pane .chip{padding:0 10px}
   <div><h1>Harmony Pan</h1><p id="sub">a playable handpan · OJ Maestro</p></div>
   <div class="tog">
     <button class="chip on" id="bLabels" aria-pressed="true">Notes</button>
+    <button class="chip" id="bOpts" aria-expanded="false">Options</button>
     <button class="chip" id="bHelp">Help</button>
   </div>
 </header>
 <div class="bar">
-  <label><span id="scaleLbl">Scale</span><select id="scale"></select></label>
-  <label>Key<select id="key"></select></label>
-  <label>Sound<select id="voice"></select></label>
+  <label class="ls"><span id="scaleLbl">Scale</span><select id="scale"></select></label>
+  <label class="lk">Key<select id="key"></select></label>
+  <label class="lv">Drum<select id="voice"></select></label>
 </div>
 <div class="bar rv">
   <label class="wide">Reverb <output id="rvOut">30%</output><input type="range" id="rv" min="0" max="100" step="1" value="30" aria-label="Reverb amount"></label>
@@ -754,6 +762,7 @@ const rv = document.getElementById('rv'), rvOut = document.getElementById('rvOut
 spSel.innerHTML = SPACES.map((x, i) => `<option value="${i}">${x.name}</option>`).join(''); spSel.value = st.space;
 rv.addEventListener('input', () => { st.rv = +rv.value; rvOut.textContent = st.rv + '%'; rv.style.setProperty('--p', st.rv + '%'); setReverb(); });
 spSel.addEventListener('change', () => { st.space = +spSel.value; if (ctx) conv.buffer = makeIR(SPACES[st.space].sec, SPACES[st.space].dark); });
+document.getElementById('bOpts').addEventListener('click', e => { const on = document.body.classList.toggle('opts'); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-expanded', on); });
 bLabels.addEventListener('click', () => { st.labels = !st.labels; bLabels.classList.toggle('on', st.labels); bLabels.setAttribute('aria-pressed', st.labels); drawBody(); });
 
 /* ---------- learn a tune, and chords ---------- */
@@ -824,10 +833,10 @@ function keepUp() {
   wait = late < 0 ? wait * 0.55 : late < 650 ? wait * 0.8 : late > 1600 ? LISTEN : wait; wait = clamp(wait, 120, LISTEN);
 }
 const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
-function restart(from) { wait = LISTEN; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[at].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
+function restart(from) { wait = LISTEN; paused = -1; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[at].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
-  if (mode !== 'tune' || !song) return; if (hearing) { restart(heardFrom); return; }
+  if (mode !== 'tune' || !song) return; if (hearing) { pause(); return; }
   if (n !== song.steps[at].n) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
   at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
   if (song.bit && at > song.bit[1]) { clearTimeout(telling); song.last = null; at = song.bit[0]; song.round++; quiet = performance.now() + 700; stripAt(at); say(`That’s ${song.round} time${song.round > 1 ? 's' : ''}. And again.`); return; }
@@ -843,10 +852,15 @@ function heard(n) {   // a note was tapped
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
 }
 let heardFrom = 0, choosing = 0;
-function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; }
+function stopHearing() { clearTimeout(hearing); hearing = 0; $('bHear').textContent = 'Listen'; $('bHear').classList.remove('on'); }
+let paused = -1, playingAt = 0;
+function pause() {   // stop where it has got to, so you can carry on from there
+  const i = playingAt; restart(i); paused = i; say('Paused. Tap Listen to carry on, or play on from here.');
+}
 function hear() {
-  if (hearing) { restart(heardFrom); return; } start(); if (choosing) { choosing = 0; showBit(); } heardFrom = song.bit ? song.bit[0] : at; restart(heardFrom); $('bHear').textContent = 'Stop'; say('Listen and watch…'); let i = heardFrom; const stop = lastOf();
-  const go = () => { const x = i <= stop && song.steps[i]; if (!x) { restart(heardFrom); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); stripAt(i); i++; hearing = setTimeout(go, x.d * song.beat / pace); };
+  if (hearing) { pause(); return; } start(); if (choosing) { choosing = 0; showBit(); }
+  const from = at; if (paused !== at) heardFrom = song.bit ? song.bit[0] : at; restart(paused === from ? from : heardFrom); $('bHear').textContent = 'Pause'; $('bHear').classList.add('on'); say('Listen and watch…'); let i = playingAt = at; const stop = lastOf();
+  const go = () => { const x = i <= stop && song.steps[i]; if (!x) { restart(heardFrom); if (!song.walk) say('Your turn. Tap the glowing note.'); return; } strike(x.n, 0.4, 0.72); stripAt(i); playingAt = i; i++; hearing = setTimeout(go, x.d * song.beat / pace); };
   hearing = setTimeout(go, 350);
 }
 // chords: only the ones this drum really has all the notes for
@@ -880,7 +894,7 @@ function setMode(m) {
 $('mFree').addEventListener('click', () => setMode('free')); $('mTune').addEventListener('click', () => setMode('tune')); $('mChord').addEventListener('click', () => setMode('chord'));
 $('tune').addEventListener('change', loadTune); $('bHear').addEventListener('click', hear); $('bAgain').addEventListener('click', () => { if (choosing) { choosing = 0; showBit(); } restart(); });
 [sSel, kSel].forEach(x => x.addEventListener('change', () => { if (mode === 'chord') listChords(); else if (mode === 'tune' && song && song.walk) loadTune(); }));
-document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) restart(heardFrom); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && hearing) pause(); });
 
 /* ---------- the tune written down: note names, or proper music ---------- */
 const CLEF = 'M314 -801Q300 -854 291 -906Q282 -958 282 -1012Q282 -1059 288 -1100Q295 -1142 307 -1177Q320 -1217 341 -1252Q362 -1288 386 -1311Q409 -1334 427 -1334Q451 -1334 493 -1249Q514 -1206 524 -1156Q534 -1106 534 -1049Q534 -978 515 -908Q496 -837 460 -775Q423 -713 372 -666L407 -498Q422 -500 432 -501Q442 -502 447 -502Q508 -502 556 -468Q604 -433 632 -377Q661 -321 661 -254Q661 -177 622 -116Q582 -54 503 -25Q508 -8 532 117Q538 147 541 164Q544 182 545 195Q546 208 546 225Q546 275 522 314Q497 354 456 376Q414 398 363 398Q311 398 271 378Q231 359 208 324Q185 290 185 245Q185 197 212 165Q238 133 287 133Q329 133 356 164Q382 194 382 236Q382 272 357 299Q332 326 292 326H282Q308 365 364 365Q433 365 472 320Q511 275 511 205Q511 188 507 160Q503 131 493 91Q483 51 478 25Q472 -1 470 -12Q436 -2 390 -2Q304 -2 222 -52Q142 -102 96 -184Q50 -266 50 -361Q50 -451 91 -530Q132 -609 192 -675Q253 -741 314 -801ZM341 -826Q364 -838 390 -870Q416 -903 440 -945Q464 -987 479 -1030Q494 -1072 494 -1106Q494 -1142 483 -1163Q472 -1184 445 -1184Q421 -1184 398 -1162Q376 -1140 358 -1104Q341 -1067 331 -1022Q321 -977 321 -930Q321 -898 328 -872Q334 -846 341 -826ZM495 -55Q593 -97 593 -227Q593 -270 571 -306Q549 -341 512 -362Q475 -383 429 -383ZM398 -379Q371 -373 347 -354Q323 -334 308 -306Q294 -279 294 -248Q294 -223 307 -196Q320 -170 339 -154Q352 -142 365 -136Q380 -129 380 -123Q380 -120 370 -117Q332 -126 302 -151Q271 -176 254 -212Q236 -247 236 -287Q236 -330 254 -370Q271 -410 302 -442Q334 -474 374 -490L345 -641Q229 -547 174 -456Q120 -366 120 -277Q120 -212 154 -156Q188 -100 247 -66Q306 -31 380 -31Q400 -31 420 -35Q441 -39 464 -45Z';
@@ -951,7 +965,7 @@ $('bBit').addEventListener('click', () => {
 });
 $('spot').addEventListener('input', () => { if (!song) return; const v = +$('spot').value; if (choosing) { stripAt(v); return; } restart(song.bit ? clamp(v, song.bit[0], song.bit[1]) : v); });
 { let hold = null; const el = $('strip');
-  el.addEventListener('pointerdown', e => { if (!song || !xs.length) return; if (hearing) restart(heardFrom); const m = new DOMMatrix(getComputedStyle(el.querySelector('.run g')).transform); slid = m.e; hold = { x: e.clientX, from: slid, far: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+  el.addEventListener('pointerdown', e => { if (!song || !xs.length) return; if (hearing) pause(); const m = new DOMMatrix(getComputedStyle(el.querySelector('.run g')).transform); slid = m.e; hold = { x: e.clientX, from: slid, far: false, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
   el.addEventListener('pointermove', e => { if (!hold || e.pointerId !== hold.id) return; const d = e.clientX - hold.x; if (!hold.far && Math.abs(d) < 7) return; hold.far = true; el.classList.add('drag'); if (stripW <= el.clientWidth) return; slideTo(clamp(hold.from + d, slideMin(), 0)); drawNear(nearest(el.clientWidth / 2 - slid)); });
   const end = e => { if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null; el.classList.remove('drag'); if (!h.far && e.type === 'pointerup') pick(nearest(e.clientX - el.getBoundingClientRect().left - h.from)); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -1056,18 +1070,18 @@ function helpHTML() {
   const sec = (h, b, open) => `<details${open ? ' open' : ''}><summary>${h}</summary>${b}</details>`;
   const scales = list.map((q, i) => `<div class="sc"><b>${q.name}</b><span>${ABOUT[kind][q.name]}</span><span class="nt">In ${K}: ${kind === 'steel' ? up(q.iv) : up([...new Set([0].concat(q.iv).map(x => x % 12))].sort((a, b) => a - b))}</span><button class="chip" data-try="${kind === 'steel' ? i + 1 : i}">Try it</button></div>`).join('');
   const cMaj = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-  return sec('What does the 4 in C4 mean?', `<p>The letter is the note. The number is the <b>octave</b>: how high up it is.</p><p><b>C4 is middle C</b> on a piano. C5 is the next C up and C3 is the next C down. The number goes up by one each time you reach a C, so the note just below C4 is B3.</p>${piano()}<p class="key">The coloured keys are the notes on your ${what} now. The dot is middle C. Tap a coloured key to hear it.</p><p>Tap <b>Notes</b> at the top of the app to hide the names.</p>`, true)
+  return sec('What does the 4 in C4 mean?', `<p>The letter is the note. The number is the <b>octave</b>: how high up it is.</p><p><b>C4 is middle C</b> on a piano. C5 is the next C up and C3 is the next C down. The number goes up by one each time you reach a C, so the note just below C4 is B3.</p>${piano()}<p class="key">The coloured keys are the notes on your ${what} now. The dot is middle C. Tap a coloured key to hear it.</p><p>Tap <b>Options</b>, then <b>Notes</b>, to hide the names.</p>`, true)
     + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
     + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>', steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
     + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
-    + sec('Learning a tune', '<p>In <b>Learn</b>, choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. Tap the first note, then the last, and it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
+    + sec('Learning a tune', '<p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. Tap the first note, then the last, and it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
     + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
     + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
     + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a sharp, ringing “tak”.</li><li><b>Gu:</b> the hole underneath a real one. It makes a deep boom.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> a sharp “tak”.</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
-    + `<p class="key" style="margin-top:14px">This page is about the ${what}. Pick another drum under Sound and it changes to match.</p>`;
+    + `<p class="key" style="margin-top:14px">This page is about the ${what}. Pick another <b>Drum</b> at the top and it changes to match.</p>`;
 }
 let wasOn = null;
-function openHelp() { const hearing0 = hearing; stopHearing(); if (mode === 'tune' && song && hearing0) restart(heardFrom); wasOn = document.activeElement; $('helpB').innerHTML = helpHTML(); $('help').hidden = false; $('help').scrollTop = 0; $('helpX').focus(); }
+function openHelp() { if (mode === 'tune' && song && hearing) pause(); wasOn = document.activeElement; $('helpB').innerHTML = helpHTML(); $('help').hidden = false; $('help').scrollTop = 0; $('helpX').focus(); }
 function closeHelp() { $('help').hidden = true; if (wasOn && wasOn.focus) wasOn.focus(); }
 $('bHelp').addEventListener('click', openHelp); $('helpX').addEventListener('click', closeHelp);
 $('help').addEventListener('keydown', e => {
