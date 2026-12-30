@@ -177,10 +177,10 @@ function tilt(d, type, f, db, Q) {
   if (f > rate * 0.45) return; const A = Math.pow(10, db / 40), w = TAU * f / rate, c = Math.cos(w), al = Math.sin(w) / (2 * Q); let b0, b1, b2, a0, a1, a2;
   if (type === 'peak') { b0 = 1 + al * A; b1 = a1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a2 = 1 - al / A; }
   else { const q = 2 * Math.sqrt(A) * al; b0 = A * (A + 1 + (A - 1) * c + q); b1 = -2 * A * (A - 1 + (A + 1) * c); b2 = A * (A + 1 + (A - 1) * c - q); a0 = A + 1 - (A - 1) * c + q; a1 = 2 * (A - 1 - (A + 1) * c); a2 = A + 1 - (A - 1) * c - q; }
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const x = d[i], y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; }
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0, e = Math.min(d.length, rate * 0.9); i < e; i++) { const x = d[i], y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; }
 }
 function renderReal(f, part) {
-  const W = strikeWave, p = f / STRIKE_F, step = p * strikeRate / rate, n = Math.min(Math.floor((W.length - 4) / step), Math.floor(rate * 2.4)), b = ctx.createBuffer(1, n, rate), d = b.getChannelData(0);
+  const W = strikeWave, p = f / STRIKE_F, step = p * strikeRate / rate, n = Math.min(Math.floor((W.length - 4) / step), Math.floor(rate * 2.4)), n2 = Math.max(n, Math.floor(rate * 1.9)), b = ctx.createBuffer(1, n2, rate), d = b.getChannelData(0);
   const slow = (p - Math.sqrt(p)) / 0.2;                                   // speeding a recording up shortens its ring, so give some of that back
   for (let i = 0; i < n; i++) {
     const x = i * step, j = Math.floor(x), u = x - j, a = W[j - 1] || 0, e = W[j], h = W[j + 1], q = W[j + 2], t = i / rate;
@@ -189,7 +189,12 @@ function renderReal(f, part) {
   // no two notes on a real pan are quite alike: each keeps its own small quirks
   let sd = Math.round(69 + 12 * Math.log2(f / 440)) * 7919; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 * 2 - 1; };
   [[1, 2.5], [2, 2], [3, 5], [4, 3], [6, 3.5]].forEach(([h, a]) => { const g = rnd() * a; if (Math.abs(g) > 0.2) tilt(d, 'peak', f * h, g, 4); });
-  if (part === 'edge') { tilt(d, 'peak', f, -4, 2); tilt(d, 'shelf', f * 3, 5, 0.7); } else { tilt(d, 'peak', f, 3, 2); tilt(d, 'shelf', f * 5, -2.5, 0.7); }
+  if (part === 'edge') { tilt(d, 'peak', f, -1, 2); tilt(d, 'shelf', f * 3, 2, 0.7); } else { tilt(d, 'peak', f, f < 400 ? 7 : 5, 1.6); tilt(d, 'shelf', f * 3.2, -4.5, 0.7); }
+  // on a real pan the deep part of the note hums on after the bright part has gone
+  const size = h => { const a = Math.floor(rate * 0.025), e = Math.min(n, a + Math.floor(rate * 0.06)), w = TAU * f * h / rate; let c = 0, q = 0; for (let i = a; i < e; i++) { c += d[i] * Math.cos(w * i); q += d[i] * Math.sin(w * i); } return 2 * Math.hypot(c, q) / (e - a); };
+  const long = clamp(Math.pow(430 / f, 0.4), 0.6, 1.25), s1 = size(1) * clamp(Math.pow(523 / f, 0.8), 1, 1.75), s2 = size(2);
+  addSwell(d, f * 0.9991, s1 * 0.4, 0.5 * long, 0.07, 0); addSwell(d, f * 1.0009, s1 * 0.3, 0.42 * long, 0.09, 0);
+  addSwell(d, f * 1.9978, s2 * 0.17, 0.4 * long, 0.08, 0); addSwell(d, f * 2.0019, s2 * 0.14, 0.33 * long, 0.1, 0); addSwell(d, f * 4.003, s2 * 0.05, 0.25 * long, 0.05, 0);
   let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i]));
   [[1.5, 0.014], [2 / 3, 0.012], [0.5, 0.008]].forEach(([h, a]) => addSwell(d, f * h * 1.001, a * m, 0.32, 0.04, 0));   // the notes beside it ring along
   finish(d, 0.0003, clamp(0.56 * Math.pow(400 / f, 0.12), 0.44, 0.58));
