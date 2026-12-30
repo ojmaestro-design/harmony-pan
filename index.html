@@ -817,20 +817,25 @@ function loadTune() {
   song = { name: t.name, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; writeStrip(); restart();
 }
 const LISTEN = 1100;                                                       // how long a walk waits before it shows the way on
-let telling = 0;
+let telling = 0, wait = LISTEN, shownAt = 0;                               // the wait shrinks as you get quicker, and grows back if you slow down
+function keepUp() {
+  const now = performance.now(), late = now - shownAt;                      // below nought: tapped before the way on was shown
+  if (!song.last) return;                                                   // the first note says nothing about speed
+  wait = late < 0 ? wait * 0.55 : late < 650 ? wait * 0.8 : late > 1600 ? LISTEN : wait; wait = clamp(wait, 120, LISTEN);
+}
 const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
-function restart(from) { stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[at].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
+function restart(from) { wait = LISTEN; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(song.walk ? `Tap ${song.steps[at].n.name}, the glowing one.` : memory ? 'From memory. Stuck? Wait a moment and it glows.' : 'Tap the glowing note. It waits for you.'); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
   if (mode !== 'tune' || !song) return; if (hearing) { restart(heardFrom); return; }
-  if (n !== song.steps[at].n) { if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
+  if (n !== song.steps[at].n) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
   at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
   if (song.bit && at > song.bit[1]) { clearTimeout(telling); song.last = null; at = song.bit[0]; song.round++; quiet = performance.now() + 700; stripAt(at); say(`That’s ${song.round} time${song.round > 1 ? 's' : ''}. And again.`); return; }
   stripAt(song.walk && at < song.steps.length ? at - 1 : at);
   if (song.walk) clearTimeout(telling);
   if (song.walk && at < song.steps.length) {
-    song.last = n; quiet = performance.now() + LISTEN; const now = song, i = at; say(`${n.name}${i === song.up ? ', the top note' : ''}`);
-    telling = setTimeout(() => { if (song === now && at === i) stripAt(i); if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, LISTEN); return;
+    keepUp(); song.last = n; shownAt = quiet = performance.now() + wait; const now = song, i = at; say(`${n.name}${i === song.up ? ', the top note' : ''}`);
+    telling = setTimeout(() => { if (song === now && at === i) stripAt(i); if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, wait); return;
   }
   song.last = null;
   if (at < song.steps.length) { say(song.bit ? `${at - song.bit[0]} of ${song.bit[1] - song.bit[0] + 1} in this bit` : `${at} of ${song.steps.length} notes`); return; }
