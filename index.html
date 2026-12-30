@@ -280,18 +280,19 @@ function renderAll() {
 }
 
 /* ---------- play ---------- */
-function play(buf, gain, choke) {
+function play(buf, gain, bend) {
   if (!ctx || !buf) return null;
   const s = ctx.createBufferSource(), g = ctx.createGain();
-  s.buffer = buf; g.gain.value = gain; s.connect(g); g.connect(bus); s.start();
+  s.buffer = buf; if (bend) s.playbackRate.value = bend; g.gain.value = gain; s.connect(g); g.connect(bus); s.start();
   return { s, g };
 }
-function strike(n, edge, vel) {
+function strike(n, edge, vel, roll) {   // in a roll the old sound melts into the new one instead of being cut off
   need(n);
   const now = ctx.currentTime;
-  if (n.last) n.last.forEach(v => { if (v) { try { v.g.gain.setTargetAtTime(0, now, 0.02); v.s.stop(now + 0.12); } catch (e) {} } });
+  if (n.last) n.last.forEach(v => { if (v) { try { v.g.gain.setTargetAtTime(0, now, roll ? 0.07 : 0.02); v.s.stop(now + (roll ? 0.4 : 0.12)); } catch (e) {} } });
   const k = clamp((edge - 0.3) / 0.65, 0, 1);
-  n.last = [k < 0.98 ? play(n.bufC, vel * (1 - k)) : null, k > 0.02 ? play(n.bufE, vel * k) : null];
+  const bend = roll ? 1 + (Math.random() - 0.5) * 0.003 : 0;
+  n.last = [k < 0.98 ? play(n.bufC, vel * (1 - k), bend) : null, k > 0.02 ? play(n.bufE, vel * k, bend) : null];
   n.glow = 1; n.glowEdge = k;
 }
 
@@ -503,9 +504,18 @@ cv.addEventListener('pointerdown', e => { e.preventDefault(); start(); const r =
 const rolls = new Map();
 function unroll(id) { clearTimeout(rolls.get(id)); rolls.delete(id); }
 function roll(id, n, v) {
-  unroll(id); let k = 0;
-  const again = () => { if (!notes.includes(n)) { unroll(id); return; } strike(n, 0.45 + Math.random() * 0.2, v * (0.5 + Math.min(k, 8) * 0.03 + (k % 2) * 0.05)); k++; rolls.set(id, setTimeout(again, 68 + Math.random() * 8)); };
-  rolls.set(id, setTimeout(again, 300));
+  unroll(id); let k = 0, pace = 108 + Math.random() * 10, swell = 0;
+  const wob = () => (Math.random() + Math.random() + Math.random()) / 1.5 - 1;      // mostly small, now and then bigger
+  // two hands: the second is a touch softer, lands a little late and hits a slightly different spot
+  const hands = [{ late: 0, loud: 1, spot: 0.42 + Math.random() * 0.08 }, { late: 5 + Math.random() * 9, loud: 0.8 + Math.random() * 0.1, spot: 0.54 + Math.random() * 0.1 }];
+  const again = () => {
+    if (!notes.includes(n)) { unroll(id); return; }
+    const h = hands[k % 2], o = hands[(k + 1) % 2];
+    swell = clamp(swell + wob() * 0.05, -0.1, 0.12); pace = clamp(pace + wob() * 5 + (102 - pace) * 0.06, 88, 122);   // the speed and strength wander, as arms do
+    strike(n, clamp(h.spot + wob() * 0.1, 0.3, 0.8), v * h.loud * (0.5 + Math.min(k, 10) * 0.022 + swell + wob() * 0.06), true);
+    k++; rolls.set(id, setTimeout(again, Math.max(60, pace + o.late - h.late + wob() * 11)));
+  };
+  rolls.set(id, setTimeout(again, 280));
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => window.addEventListener(ev, e => unroll(e.pointerId)));
 window.addEventListener('blur', () => [...rolls.keys()].forEach(unroll)); document.addEventListener('visibilitychange', () => [...rolls.keys()].forEach(unroll));
