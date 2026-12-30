@@ -85,8 +85,16 @@ const SCALES = [
   { name: 'Celtic minor', iv: [7, 10, 12, 14, 15, 17, 19, 22] },
   { name: 'Hijaz', iv: [7, 8, 11, 12, 14, 15, 17, 19] },
   { name: 'Integral', iv: [7, 8, 10, 12, 14, 15, 19] },
-  { name: 'Pygmy', iv: [3, 7, 8, 10, 12, 15, 19] },
-  { name: 'Sky (major)', iv: [7, 9, 11, 12, 14, 16, 19, 21] }
+  { name: 'Pygmy', iv: [2, 3, 7, 10, 12, 14, 15, 19] },
+  { name: 'SaBye', iv: [7, 9, 11, 12, 14, 16, 19] }
+];
+// tongue drums are tuned their own way: mostly simple scales that start on the lowest tongue
+const TONGUES = [
+  { name: 'Five-note', iv: [2, 4, 7, 9, 12, 14, 16] },
+  { name: 'Major', iv: [2, 4, 5, 7, 9, 11, 12] },
+  { name: 'Minor', iv: [3, 5, 7, 10, 12, 15, 17] },
+  { name: 'Akebono', iv: [2, 3, 7, 8, 12, 14, 15] },
+  { name: 'Kurd', iv: [7, 8, 10, 12, 14, 15, 17, 19] }
 ];
 // on a steel pan every note is there, so these only light the way
 const GUIDES = [{ name: 'All notes', iv: null }, { name: 'Major', iv: [0, 2, 4, 5, 7, 9, 11] }, { name: 'Minor', iv: [0, 2, 3, 5, 7, 8, 10] }, { name: 'Five-note', iv: [0, 2, 4, 7, 9] }, { name: 'Blues', iv: [0, 3, 5, 6, 7, 10] }];
@@ -271,14 +279,14 @@ function renderPerc(kind, f) {
 
 /* ---------- state ---------- */
 const kindOf = () => VOICES[st.voice].kind;
-const st = { scale: 0, guide: 0, key: 2, voice: 0, labels: true, rv: 30, space: 1 };
+const st = { scale: 0, guide: 0, tongue: 0, key: 2, voice: 0, labels: true, rv: 30, space: 1 };
 let notes = [];          // {midi, f, name, isDing, x, y, rx, ry, ang, glow, bufC, bufE, last}
 let perc = {};
 function midiToF(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function buildNotes() {
   const kind = kindOf(); let dm = 48 + st.key; if (dm > 54) dm -= 12;
   if (kind === 'tongue') dm += 12;                                        // a smaller, higher drum
-  const iv = SCALES[st.scale].iv;
+  const iv = (kind === 'tongue' ? TONGUES[st.tongue] : SCALES[st.scale]).iv;
   notes = [{ midi: dm, isDing: true }].concat(iv.map(s => ({ midi: dm + s, isDing: false })));
   if (kind === 'steel') notes = Array.from({ length: 29 }, (_, i) => ({ midi: 60 + i, isDing: false }));   // every note from C4 to E6, like a real lead pan
   const lit = GUIDES[st.guide].iv; if (kind === 'steel') notes.forEach(n => { n.off = !!lit && !lit.includes((n.midi - st.key + 120) % 12); n.root = !!lit && (n.midi - st.key) % 12 === 0; });
@@ -549,16 +557,16 @@ const HINTS = {
   steel: '<b>Hold</b> a note and it rolls, the way pan players make long notes. Low notes are round the <b>outside</b>.<br><small>Real strike from the Fluid R3 sound bank by Frank Wen</small>'
 };
 function dress() {   // everything on the page that changes with the instrument
-  const kind = kindOf(), steel = kind === 'steel', list = steel ? GUIDES : SCALES;
+  const kind = kindOf(), steel = kind === 'steel', list = steel ? GUIDES : kind === 'tongue' ? TONGUES : SCALES;
   document.documentElement.dataset.kind = kind; document.getElementById('sub').textContent = 'a playable ' + VOICES[st.voice].name.toLowerCase() + ' · OJ Maestro';
   document.getElementById('hint').innerHTML = HINTS[kind]; document.getElementById('gu').hidden = kind !== 'hand';
   document.getElementById('scaleLbl').textContent = steel ? 'Show me' : 'Scale';
-  sSel.innerHTML = list.map((s, i) => `<option value="${i}">${s.name}</option>`).join(''); sSel.value = steel ? st.guide : st.scale; kSel.disabled = steel && !st.guide;
+  sSel.innerHTML = list.map((s, i) => `<option value="${i}">${s.name}</option>`).join(''); sSel.value = steel ? st.guide : kind === 'tongue' ? st.tongue : st.scale; kSel.disabled = steel && !st.guide;
 }
 kSel.innerHTML = NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
 vSel.innerHTML = VOICES.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
 kSel.value = st.key; vSel.value = st.voice; dress();
-sSel.addEventListener('change', () => { if (kindOf() === 'steel') { st.guide = +sSel.value; kSel.disabled = !st.guide; } else st.scale = +sSel.value; buildNotes(); });
+sSel.addEventListener('change', () => { if (kindOf() === 'steel') { st.guide = +sSel.value; kSel.disabled = !st.guide; } else if (kindOf() === 'tongue') st.tongue = +sSel.value; else st.scale = +sSel.value; buildNotes(); });
 kSel.addEventListener('change', () => { st.key = +kSel.value; buildNotes(); });
 vSel.addEventListener('change', () => { st.voice = +vSel.value; dress(); buildNotes(); });
 const bLabels = document.getElementById('bLabels');
