@@ -51,7 +51,14 @@ footer{display:flex;flex-direction:column;align-items:center;gap:10px}
 .pane[hidden]{display:none}
 .pane.col{flex-direction:column;gap:7px}
 .pane .line{display:flex;gap:8px;width:100%;max-width:420px}
-.pane .line select{flex:1;min-width:0}
+.pane .line select{flex:1;min-width:0}.pane .line select[hidden]{display:none}
+#bTune{flex:1;min-width:0;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;text-align:left}
+#bTune span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bTune::after{content:'';flex:0 0 7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#pick .top{flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.14)}#pick h3{font-size:14px;color:var(--dim);margin:18px 0 8px}
+.drums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.drums button,.picks button{min-height:48px;padding:6px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:15px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+.drums button{min-height:42px;text-align:center;font-size:14.5px}.drums button[aria-pressed=true],.picks button[aria-current]{background:var(--cu);border-color:var(--cu);color:#101418}.picks button:disabled{opacity:.5;cursor:default}.picks small{display:block;font-weight:600;font-size:12px}
+@media (min-width:560px){.drums{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pane .chip{height:38px;border-radius:19px;flex:0 0 auto}
 #say{font-size:14.5px;line-height:1.3;font-weight:650;color:var(--ink);text-align:center;min-height:19px;margin:0}
 #chords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -175,7 +182,7 @@ footer{margin-top:16px}.pane .chip{padding:0 10px}
     <div class="hint" id="hint"><b>Centre</b> of a note is warm, its <b>edge</b> is bright. The steel <b>between</b> knocks and the <b>rim</b> clicks.<br><b>Bass</b>, bottom left, is the Gu: the hole underneath a real one. Tap it with your left hand while your right plays the notes.</div>
   </div>
   <div class="pane col" id="pTune" hidden>
-    <div class="line"><select id="tune" aria-label="Scale or tune"></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button><button class="chip" id="bEdit" hidden>Edit</button></div>
+    <div class="line"><button id="bTune" aria-haspopup="dialog"><span></span></button><select id="tune" hidden></select><button class="chip" id="bHear">Listen</button><button class="chip" id="bAgain">Restart</button><button class="chip" id="bEdit" hidden>Edit</button></div>
     <button id="bMark">Start of the bit</button>
     <div class="strip" id="strip" hidden></div>
     <input type="range" id="spot" min="0" value="0" aria-label="Where in the tune" hidden>
@@ -190,6 +197,7 @@ footer{margin-top:16px}.pane .chip{padding:0 10px}
 <main><canvas id="cv"></canvas><button id="gu" aria-label="Bass, the Gu">Bass</button><div id="start"><span>Tap to play</span></div></main>
 
 <div id="help" class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpT" hidden><div class="in"><div class="top"><h2 id="helpT">How it all works</h2><button class="chip on" id="helpX">Close</button></div><div id="helpB"></div></div></div>
+<div id="pick" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickT" hidden><div class="in"><div class="top"><h2 id="pickT">Choose a tune</h2><button class="chip on" id="pX">Close</button><div class="drums" id="pDrums" role="group" aria-label="Play it on"></div></div><div id="pList"></div></div></div>
 <div id="edit" class="sheet" role="dialog" aria-modal="true" aria-labelledby="editT" hidden><div class="in"><div class="top"><h2 id="editT">My tune</h2><button class="chip on" id="eX">Close</button></div>
   <p>Put in any tune you like. It stays on this device, and nobody else can see it.</p>
   <label for="eName">Name</label><input type="text" id="eName" maxlength="40" placeholder="My tune" autocomplete="off">
@@ -238,19 +246,19 @@ const TWINKLE = '1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2', ODE = '3 3 4 5 5 4 3 2 1 1 2 
 const CHOP1 = '4+5 4+5 4+5 4+5 4+5 4+5 3+5 3+5 3+5 3+5 3+5 3+5 2+7 2+7 2+7 2+7 2+7 2+7 ', CHOP = CHOP1 + "1+1' 1+1' 1+1' 1+1' 2+7 3+6 " + CHOP1 + "1+1' 5 3 ";   // from the 1877 print, an octave lower
 const CHOP2 = "1:2 1'+3' 7+2':2 6+1' 5+7:2 4+6 3+5:2 1'+3' 1'+3':2 3+5 2+4:2 7+2' 7+2':2 2+4 1+3:2 3+1' 3+1':2 1'+3' 7+2':2 6+1' 5+7:2 4+6 3+5:2 1'+3' 1'+3':2 3+5 2+4:2 7+2' 7+2':2 7 1' 5 3 1:3";
 const TUNES = [
-  { name: 'Twinkle, Twinkle', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
-  { name: 'Mary Had a Little Lamb', bpm: 108, t: '3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4' },
-  { name: 'Chopsticks (easy)', only: 'steel', bar: 3, bpm: 168, t: CHOP + '1:3' },
-  { name: 'Chopsticks, full (Allen)', only: 'steel', bar: 3, bpm: 168, t: CHOP + CHOP2 },
-  { name: 'Ode to Joy (Beethoven)', bpm: 112, t: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2 2 2 3 1 2 3:.5 4:.5 3 1 2 3:.5 4:.5 3 2 1 2 5,:2 ' + ODE + '2:1.5 1:.5 1:2', short: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2' },
-  { name: 'When the Saints', bar: 4, up: 3, bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:5' },
-  { name: 'London Bridge', bpm: 112, t: '5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:3' },
-  { name: 'Frère Jacques', bpm: 112, t: '1 2 3 1 1 2 3 1 3 4 5:2 3 4 5:2 5:.5 6:.5 5:.5 4:.5 3 1 5:.5 6:.5 5:.5 4:.5 3 1 1 5, 1:2 1 5, 1:2' },
-  { name: 'Amazing Grace', bar: 3, up: 1, bpm: 84, t: '5, 1:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 5:5 3 5:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 1:5' },
-  { name: 'Jingle Bells', bpm: 168, t: JINGLE + '3 2 2 3 2:2 5:2 ' + JINGLE + '5 5 4 2 1:4' },
-  { name: 'Auld Lang Syne', bar: 4, up: 1, bpm: 108, t: '5, 1:1.5 1:.5 1 3 2:1.5 1:.5 2 3 1:1.5 1:.5 3 5 6:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 3 1:1.5 6,:.5 6, 5, 1:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 6 5:1.5 3:.5 3 5 6:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 3 1:1.5 6,:.5 6, 5, 1:3' },   // as printed in Wilson's Companion to the Ball Room, 1816
-  { name: 'Korobeiniki (Russian)', bpm: 138, root: 72, t: '3 7,:.5 1:.5 2 1:.5 7,:.5 6, 6,:.5 1:.5 3 2:.5 1:.5 7,:1.5 1:.5 2 3 1 6, 6,:2 2:1.5 4:.5 6 5:.5 4:.5 3:1.5 1:.5 3 2:.5 1:.5 7, 7,:.5 1:.5 2 3 1 6, 6,:2' },
-  { name: 'Mountain King (Grieg)', bpm: 116, rush: [0.7, 1.55], root: 67, t: HALL + '5:2 ' + HALL + '5:2 ' + HIGH + HIGH + HALL + '5:2 ' + HALL + '6:2 ' + half('6, 7, 1 2 3 1 3 6 6:2 6,:2 6:1 6:1 6:2 6,:4') }
+  { name: 'Twinkle, Twinkle', in: 'Songs', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
+  { name: 'Mary Had a Little Lamb', in: 'Songs', bpm: 108, t: '3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4' },
+  { name: 'Chopsticks (easy)', in: 'Songs', only: 'steel', bar: 3, bpm: 168, t: CHOP + '1:3' },
+  { name: 'Chopsticks, full (Allen)', in: 'Songs', only: 'steel', bar: 3, bpm: 168, t: CHOP + CHOP2 },
+  { name: 'Ode to Joy (Beethoven)', in: 'Classical', bpm: 112, t: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2 2 2 3 1 2 3:.5 4:.5 3 1 2 3:.5 4:.5 3 2 1 2 5,:2 ' + ODE + '2:1.5 1:.5 1:2', short: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2' },
+  { name: 'When the Saints', in: 'Songs', bar: 4, up: 3, bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:5' },
+  { name: 'London Bridge', in: 'Songs', bpm: 112, t: '5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:3' },
+  { name: 'Frère Jacques', in: 'Songs', bpm: 112, t: '1 2 3 1 1 2 3 1 3 4 5:2 3 4 5:2 5:.5 6:.5 5:.5 4:.5 3 1 5:.5 6:.5 5:.5 4:.5 3 1 1 5, 1:2 1 5, 1:2' },
+  { name: 'Amazing Grace', in: 'Songs', bar: 3, up: 1, bpm: 84, t: '5, 1:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 5:5 3 5:2 3:.5 1:.5 3:2 2 1:2 6, 5,:2 5, 1:2 3:.5 1:.5 3:2 2 1:5' },
+  { name: 'Jingle Bells', in: 'Festive', bpm: 168, t: JINGLE + '3 2 2 3 2:2 5:2 ' + JINGLE + '5 5 4 2 1:4' },
+  { name: 'Auld Lang Syne', in: 'Festive', bar: 4, up: 1, bpm: 108, t: '5, 1:1.5 1:.5 1 3 2:1.5 1:.5 2 3 1:1.5 1:.5 3 5 6:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 3 1:1.5 6,:.5 6, 5, 1:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 6 5:1.5 3:.5 3 5 6:3 6 5:1.5 3:.5 3 1 2:1.5 1:.5 2 3 1:1.5 6,:.5 6, 5, 1:3' },   // as printed in Wilson's Companion to the Ball Room, 1816
+  { name: 'Korobeiniki (Russian)', in: 'Classical', bpm: 138, root: 72, t: '3 7,:.5 1:.5 2 1:.5 7,:.5 6, 6,:.5 1:.5 3 2:.5 1:.5 7,:1.5 1:.5 2 3 1 6, 6,:2 2:1.5 4:.5 6 5:.5 4:.5 3:1.5 1:.5 3 2:.5 1:.5 7, 7,:.5 1:.5 2 3 1 6, 6,:2' },
+  { name: 'Mountain King (Grieg)', in: 'Classical', bpm: 116, rush: [0.7, 1.55], root: 67, t: HALL + '5:2 ' + HALL + '5:2 ' + HIGH + HIGH + HALL + '5:2 ' + HALL + '6:2 ' + half('6, 7, 1 2 3 1 3 6 6:2 6,:2 6:1 6:1 6:2 6,:4') }
 ];
 const degree = n => [0, 2, 4, 5, 7, 9, 11][parseInt(n, 10) - 1] - (n.includes(',') ? 12 : 0) + (n.includes("'") ? 12 : 0) + (n.includes('#') ? 1 : 0);
 const readTune = t => t.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'), [a, b] = n.split('+'), q = { s: degree(a), d: d ? +d : 1 }; if (b) q.s2 = degree(b); return q; });   // of two together, the lower comes first
@@ -877,13 +885,38 @@ function wayTo(a, b) {
 function listTunes() {
   const was = $('tune').value; const steel = kindOf() === 'steel';
   $('tune').innerHTML = `<optgroup label="Find your way round">${(steel ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => `<option value="w${i}">${w.name}</option>`).join('')}</optgroup><optgroup label="Tunes">${TUNES.map((t, i) => plan(t) ? `<option value="${i}">${t.name}</option>` : '').join('')}</optgroup><optgroup label="My tunes">${mine.map((t, i) => `<option value="m${i}"${plan(t) ? '' : ' disabled'}>${esc(t.name)}${plan(t) ? '' : ' (not on this drum)'}</option>`).join('')}<option value="add">＋ Add a tune…</option></optgroup>`;
-  $('bEdit').hidden = true; if ([...$('tune').options].some(o => o.value === was && !o.disabled && was !== 'add')) $('tune').value = was;
+  $('bEdit').hidden = true; if ([...$('tune').options].some(o => o.value === was && !o.disabled && was !== 'add')) $('tune').value = was; showName();
 }
+// the page of tunes: pick a drum, then a tune. Nothing changes until a tune is tapped
+const GROUPS = ['Songs', 'Festive', 'Classical'];
+let picking = 0;
+const showName = () => { const o = $('tune').selectedOptions[0]; $('bTune').firstChild.textContent = o ? o.textContent : 'Choose a tune'; };
+const onDrum = (v, f) => { const was = st.voice; st.voice = v; try { return f(); } finally { st.voice = was; } };
+function listPicks() {
+  $('pDrums').innerHTML = [2, 0, 1, 3].map(i => `<button data-v="${i}" aria-pressed="${i === picking}">${VOICES[i].name}</button>`).join('');
+  const now = picking === st.voice ? $('tune').value : '', one = (v, name, off) => `<button data-t="${v}"${v === now ? ' aria-current="true"' : ''}${off ? ' disabled' : ''}>${name}${off ? '<small>not on this drum</small>' : ''}</button>`, group = (h, l) => l.length ? `<h3>${h}</h3><div class="picks">${l.join('')}</div>` : '';
+  $('pList').innerHTML = onDrum(picking, () => group('Scales', (kindOf() === 'steel' ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => one('w' + i, w.name)))
+    + GROUPS.map(g => group(g, TUNES.map((t, i) => t.in === g && plan(t) ? one(i, t.name) : '').filter(Boolean))).join('')
+    + group('My tunes', mine.map((t, i) => one('m' + i, esc(t.name), !plan(t))).concat(one('add', '＋ Add a tune'))));
+}
+function openPick() { if (hearing) pause(); picking = st.voice; listPicks(); $('pick').hidden = false; $('pick').scrollTop = 0; $('pX').focus(); }
+function closePick() { $('pick').hidden = true; $('bTune').focus(); }
+$('bTune').addEventListener('click', openPick); $('pX').addEventListener('click', closePick);
+$('pDrums').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; picking = +b.dataset.v; listPicks(); $('pick').scrollTop = 0; $('pDrums').querySelector('[aria-pressed=true]').focus(); });
+$('pList').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; closePick();
+  if (picking !== st.voice) { setMode('free'); st.voice = picking; vSel.value = picking; dress(); buildNotes(); setMode('tune'); }
+  $('tune').value = b.dataset.t; loadTune();
+});
+$('pick').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePick(); return; } if (e.key !== 'Tab') return;
+  const f = [...$('pick').querySelectorAll('button:not(:disabled)')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
 function remember() { if (!before) before = { scale: st.scale, tongue: st.tongue, guide: st.guide, key: st.key }; }
 function putBack() { if (!before) return; Object.assign(st, before); before = null; kSel.value = st.key; dress(); buildNotes(); }
 function loadTune() {
   clearTimeout(telling);
-  const v = $('tune').value; if (v === 'add') { $('tune').value = lastTune; openEdit(-1); return; } lastTune = v; $('bEdit').hidden = true; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
+  const v = $('tune').value; if (v === 'add') { $('tune').value = lastTune; showName(); openEdit(-1); return; } lastTune = v; showName(); $('bEdit').hidden = true; if (v[0] === 'w') { loadWalk(+v.slice(1)); return; }
   stopHearing(); const own = v[0] === 'm', t = own ? mine[+v.slice(1)] : TUNES[+v], { steps, f } = plan(t); remember(); $('bEdit').hidden = !own;
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
@@ -1087,7 +1120,7 @@ $('edit').addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit()
 $('eSave').addEventListener('click', () => {
   const steps = fromBox(); if (!steps) return; const t = { name: $('eName').value.trim() || 'My tune', bpm: +$('eSpeed').value, steps };
   if (editing < 0) { mine.push(t); editing = mine.length - 1; } else mine[editing] = t; const ok = keepMine(); $('eDel').hidden = false; listTunes();
-  if (!plan(t)) { eSay('Saved, but this drum doesn’t have all its notes. Try the steel pan.'); if (!$('tune').value) $('tune').value = lastTune; return; }
+  if (!plan(t)) { eSay('Saved, but this drum doesn’t have all its notes. Try the steel pan.'); if (!$('tune').value) $('tune').value = lastTune; showName(); return; }
   closeEdit(); $('tune').value = 'm' + editing; loadTune(); if (!ok) say('This device wouldn’t save it, so it will go when you close the app.');
 });
 $('eDel').addEventListener('click', () => { if ($('eDel').textContent === 'Delete') { $('eDel').textContent = 'Tap again to delete'; return; } mine.splice(editing, 1); keepMine(); closeEdit(); lastTune = 'w0'; listTunes(); loadTune(); });
@@ -1157,7 +1190,7 @@ function helpHTML() {
     + sec('What are the 1, 2, 3 numbers on the pads?', kind === 'steel' ? `<p>They are different from the 4 in C4. They show the <b>order of the scale</b>: 1 is the note it starts on (doh), 2 is the next one up (re), and so on. After 7 it starts again at 1, an octave higher.</p><div class="dots">${cMaj.map((n, i) => `<i style="background:${STEP[i]};${i === 2 ? 'color:#101418' : ''}">${i + 1} ${n}</i>`).join('')}</div><p class="key">C major, as an example. The colours match the pads.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>` : `<p>They are different from the 4 in C4. In <b>Learn</b>, they count the pads from the lowest note to the highest, so you can follow them round.</p><p>In Chords, the numbers are <b>1, 3 and 5</b>, because a chord is built from the 1st, 3rd and 5th notes of a scale.</p>`)
     + sec('How the notes are laid out', { hand: '<p>The lowest note, the <b>ding</b>, is in the middle.</p><p>The rest go up in a zigzag. Start at the pad nearest you, then left, right, left, right, moving away from you. That lets your hands take turns.</p>', tongue: '<p>The longest tongue is nearest you and is the lowest. The others go up in a zigzag, left and right, getting shorter as they get higher.</p>' + (wood ? '<p>This one is wood, not steel. It is also called a <b>slit drum</b> or <b>log drum</b>. Many real ones are a long box, played with soft rubber beaters. Wood soaks up the sound, so each note is warm and short instead of humming on.</p>' : ''), steel: `<p>Three rings. The big outside pads are the lowest, and each ring in is an <b>octave higher</b>. The same note sits in the same direction in every ring.</p><p><b>To go up a tone,</b> miss one pad and hit the next, going anticlockwise: C, miss G, D, miss A, E.</p><p><b>To go up a semitone,</b> jump across to the other side: E to F, or B to C.</p><p><b>All seven notes of any major scale sit side by side.</b> For C they run F, C, G, D, A, E, B. Change the key and the whole group slides round.</p><p>Pads next to each other are a <b>fifth</b> apart, like neighbouring strings on a violin. Going anticlockwise from G you get G, D, A, E: the four violin strings, in order.</p>` }[kind])
     + sec(kind === 'steel' ? 'The scales in “Show me”' : `The scales on the ${what}`, `<p>${kind === 'steel' ? 'A steel pan has every note, so a scale just lights the way.' : `A real ${what} is built in one tuning and stays that way. Here you can change it.`} A <b>scale</b> is a set of notes that sound good together. The <b>key</b> is the note it is built from.</p>${scales}`)
-    + sec('Learning a tune', '<p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. It plays, and you tap the big button when your bit starts and again when it ends. Then it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the list. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
+    + sec('Learning a tune', '<p><b>To choose a tune,</b> tap the name of the one that’s there. You can pick a different drum on that page too.</p><p><b>Listen</b> plays the tune and <b>Pause</b> stops it where it is. <b>Restart</b> goes back to the beginning.</p><p>Everything below is under <b>Options</b>, at the top.</p><p>Choose <b>Names</b> to see the letters written out in order, or <b>Music</b> for proper written music. It moves along as you play.</p><p>In Music, sharps and flats are written beside each note, so there is no key signature to remember.</p><p><b>From memory</b> turns the lights off. If you stop, or hit a different note, the right one glows to help you. Hide the written notes too for a real test.</p><p><b>To start partway through,</b> swipe the written notes along and tap the one you want. Long tunes have a slider too.</p><p><b>Repeat a bit</b> is for the tricky parts. It plays, and you tap the big button when your bit starts and again when it ends. Then it goes round and round until you tap <b>Whole tune</b>.</p><p>Learning has no speed: it waits for you. If a tune is too fast when you <b>Listen</b>, tap <b>Full speed</b> to slow it down.</p><p><b>Add a tune</b> is at the bottom of the tune page. Play it on the drum, type the notes, or open a MIDI file. Your tunes stay on this device.</p>')
     + sec('Tones and semitones', '<p>A <b>semitone</b> is the smallest step: one piano key to the very next one, black or white. E to F is a semitone.</p><p>A <b>tone</b> is two semitones. C to D is a tone, with a black key in between.</p><p><b>♯</b> (sharp) means a semitone higher and <b>♭</b> (flat) means a semitone lower. G♯ and A♭ are two names for the same pad.</p>')
     + sec('Chords', `<p>A chord is notes played together. The simplest have three: the <b>1st, 3rd and 5th</b> of a scale.</p><p>A plain letter, like <b>C</b>, is a major chord and sounds bright. A small m, like <b>Am</b>, is a minor chord and sounds sadder. The only difference is the middle note, which is one semitone lower.</p>${kind === 'steel' ? '' : `<p>A ${what} only has some of the notes, so you only see the chords it can really play.</p>`}`)
     + sec('Different ways to hit it', { hand: '<ul><li><b>Middle of a note:</b> warm and round.</li><li><b>Edge of a note:</b> brighter, with more ring.</li><li><b>Between the notes:</b> a deep, dull knock, often called a slap.</li><li><b>The rim:</b> a short, dry click, a bit like tapping wood. The edge of a real one doesn’t ring.</li><li><b>Bass:</b> the <b>Gu</b> (say “goo”), a hole underneath a real one. It makes a deep boom. Tap it with one hand while the other plays the notes.</li></ul>', tongue: '<ul><li><b>Middle of a tongue:</b> soft and mellow.</li><li><b>Edge of a tongue:</b> a bit brighter.</li><li><b>Between the tongues:</b> a dull knock.</li><li><b>The rim:</b> ' + (wood ? 'a hard, woody click.' : 'a sharp “tak”.') + '</li></ul>', steel: '<ul><li><b>Middle of a pad:</b> full and warm.</li><li><b>Edge of a pad:</b> brighter and tinnier.</li><li><b>Hold a pad:</b> a roll. Two sticks take turns very fast to make one long note.</li><li><b>Between the pads:</b> a knock.</li><li><b>The rim:</b> a sharp clang.</li></ul>' }[kind])
