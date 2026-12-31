@@ -231,13 +231,15 @@ const GUIDES = [{ name: 'All notes', iv: null }, { name: 'Major', iv: [0, 2, 4, 
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 /* ---------- tunes: old enough to belong to everyone. Numbers are steps of the major scale,
-   a comma is the octave below, ' the octave above, # a semitone up, and :2 lasts two beats ---------- */
+   a comma is the octave below, ' the octave above, # a semitone up, 4+5 is two notes at once, and :2 lasts two beats ---------- */
 const half = t => t.replace(/[^\s]+/g, x => x.includes(':') ? x : x + ':.5');   // unmarked notes last half a beat
 const HALL = half("6, 7, 1 2 3 1 3:1 2# 7, 2#:1 2 6,# 2:1 6, 7, 1 2 3 1 3 6 5 3 1 3 "), HIGH = half("3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7 5# 7:1 3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7:2 ");
 const TWINKLE = '1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2', ODE = '3 3 4 5 5 4 3 2 1 1 2 3 ', JINGLE = '3 3 3:2 3 3 3:2 3 5 1:1.5 2:.5 3:4 4 4 4:1.5 4:.5 4 3 3 3:.5 3:.5 ';
+const CHOP = '4+5 4+5 4+5 4+5 4+5 4+5 3+5 3+5 3+5 3+5 3+5 3+5 2+7 2+7 2+7 2+7 2+7 2+7 ';
 const TUNES = [
   { name: 'Twinkle, Twinkle', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
   { name: 'Mary Had a Little Lamb', bpm: 108, t: '3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4' },
+  { name: 'Chopsticks', only: 'steel', bar: 3, bpm: 168, t: CHOP + "1+1' 1+1' 1+1' 1+1' 2+7 3+6 " + CHOP + "1+1' 1+1' 1+1' 1+1':3" },
   { name: 'Ode to Joy (Beethoven)', bpm: 112, t: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2 2 2 3 1 2 3:.5 4:.5 3 1 2 3:.5 4:.5 3 2 1 2 5,:2 ' + ODE + '2:1.5 1:.5 1:2', short: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2' },
   { name: 'When the Saints', bar: 4, up: 3, bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:5' },
   { name: 'London Bridge', bpm: 112, t: '5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:3' },
@@ -247,7 +249,8 @@ const TUNES = [
   { name: 'Korobeiniki (Russian)', bpm: 138, root: 72, t: '3 7,:.5 1:.5 2 1:.5 7,:.5 6, 6,:.5 1:.5 3 2:.5 1:.5 7,:1.5 1:.5 2 3 1 6, 6,:2 2:1.5 4:.5 6 5:.5 4:.5 3:1.5 1:.5 3 2:.5 1:.5 7, 7,:.5 1:.5 2 3 1 6, 6,:2' },
   { name: 'Mountain King (Grieg)', bpm: 116, rush: [0.7, 1.55], root: 67, t: HALL + '5:2 ' + HALL + '5:2 ' + HIGH + HIGH + HALL + '5:2 ' + HALL + '6:2 ' + half('6, 7, 1 2 3 1 3 6 6:2 6,:2 6:1 6:1 6:2 6,:4') }
 ];
-const readTune = t => t.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'); return { s: [0, 2, 4, 5, 7, 9, 11][parseInt(n, 10) - 1] - (n.includes(',') ? 12 : 0) + (n.includes("'") ? 12 : 0) + (n.includes('#') ? 1 : 0), d: d ? +d : 1 }; });
+const degree = n => [0, 2, 4, 5, 7, 9, 11][parseInt(n, 10) - 1] - (n.includes(',') ? 12 : 0) + (n.includes("'") ? 12 : 0) + (n.includes('#') ? 1 : 0);
+const readTune = t => t.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'), [a, b] = n.split('+'), q = { s: degree(a), d: d ? +d : 1 }; if (b) q.s2 = degree(b); return q; });   // of two together, the lower comes first
 
 /* ---------- instrument voices: partials [ratio, amp, decay s] ---------- */
 const VOICES = [
@@ -675,24 +678,31 @@ function startHere(n, now) {   // a small sign on the drum itself, pointing at t
   const bx = clamp(n.x, l + q + z * 0.6, l + w - q - z * 0.6); g.moveTo(bx - z * 0.6, y + dir * (h / 2 - 1)); g.lineTo(n.x, tip); g.lineTo(bx + z * 0.6, y + dir * (h / 2 - 1)); g.closePath(); g.fill();
   g.shadowBlur = 0; g.fillStyle = '#101418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Start here', x, y + 1); g.restore();
 }
+function tapBoth(a, b) {   // the same sort of sign for two notes at once: between them, with a line to each
+  const z = clamp(RP * 0.075, 14, 22), h = z * 1.9, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - RP * 0.3; g.save(); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; const w = g.measureText('Tap both').width + z * 1.5;
+  g.lineCap = 'round'; [['rgba(10,16,22,.75)', 7], ['#fff', 3.5]].forEach(([col, wide]) => { g.strokeStyle = col; g.lineWidth = wide; [a, b].forEach(n => { const dx = n.x - x, dy = n.y - y, d = Math.hypot(dx, dy), far = Math.max(0, d - Math.min(n.rx, n.ry) * 1.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx / d * far, y + dy / d * far); g.stroke(); }); });
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.fillStyle = '#fff'; const l = x - w / 2, t = y - h / 2, q = h / 2; g.beginPath(); g.moveTo(l + q, t); g.arcTo(l + w, t, l + w, t + h, q); g.arcTo(l + w, t + h, l, t + h, q); g.arcTo(l, t + h, l, t, q); g.arcTo(l, t, l + w, t, q); g.closePath(); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#101418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Tap both', x, y + 1); g.restore();
+}
 function drawLights() {
   const c = LIGHT[kindOf()], now = performance.now(), beat = calm ? 0.8 : 0.72 + 0.28 * Math.sin(now / 230);
   const lamp = (n, fill, line, wide, dash) => { g.save(); notePath(n, 1); if (fill) { g.fillStyle = `rgba(${c},${fill})`; g.fill(); } if (dash) g.setLineDash([5, 5]); g.lineWidth = wide; g.strokeStyle = `rgba(${c},${line})`; g.stroke(); g.restore();
     if (fill && st.labels) { const z = RP * (kindOf() === 'steel' ? [0.082, 0.066, 0.056][n.ring] : 0.074); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const dark = kindOf() === 'steel'; g.lineWidth = z * 0.28; g.lineJoin = 'round'; g.strokeStyle = dark ? 'rgba(255,225,160,.75)' : 'rgba(8,20,26,.75)'; g.strokeText(n.name, n.x, n.y); g.fillStyle = dark ? '#101418' : '#fff'; g.fillText(n.name, n.x, n.y); } };
   if (mode === 'chord') notes.forEach(n => { if (n.inChord) lamp(n, 0.42, 1, 3.5); });
   if (!(mode === 'tune' && song && (!hearing || memory))) drawBadges();
-  if (mode === 'tune' && song && hearing && played.length) { const q = played[played.length - 1]; ring(song.steps[q.i].n, Math.max(0, 1 - (now - q.t) / 350)); }
+  if (mode === 'tune' && song && hearing && played.length) { const q = played[played.length - 1]; both(song.steps[q.i]).forEach(n => ring(n, Math.max(0, 1 - (now - q.t) / 350))); }
   if (mode === 'tune' && song && !hearing && (!memory || now > quiet + 5000 || now < song.hint)) {
-    const cur = song.steps[at], nxt = song.steps[song.bit && at === song.bit[1] ? song.bit[0] : at + 1]; if (!song.walk && nxt && nxt.n !== cur.n) lamp(nxt.n, 0, 0.75, 2.5, true);
+    const cur = song.steps[at], nxt = song.steps[song.bit && at === song.bit[1] ? song.bit[0] : at + 1]; if (!song.walk && nxt) both(nxt).forEach(n => { if (!both(cur).includes(n)) lamp(n, 0, 0.75, 2.5, true); });
     if (song.walk && song.last) lamp(song.last, 0.16, 0.7, 2.5);           // the note just played stays gently lit while you listen to it
     if (now <= quiet) drawBadges();
     if (cur && now > quiet) {
-      lamp(cur.n, 0.3 + 0.38 * beat, 1, 2); ring(cur.n, beat);
-      if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(cur.n, 1 + k * 0.35); g.lineWidth = 4 * (1 - k); g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; g.stroke(); g.restore(); }
+      if (half1) lamp(half1, 0.16, 0.7, 2.5);                                // one of the two is done, so only the other still has its ring
+      both(cur).forEach(n => { if (n === half1) return; lamp(n, 0.3 + 0.38 * beat, 1, 2); ring(n, beat);
+      if (!calm) { const k = ((now - quiet) % 1100) / 1100; g.save(); notePath(n, 1 + k * 0.35); g.lineWidth = 4 * (1 - k); g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; g.stroke(); g.restore(); } });
       drawBadges(); if (song.walk && song.last) arrow(song.last, cur.n, c, calm ? 1 : Math.min(1, (now - quiet) / 450));
-      let more = 1; while (at + more <= lastOf() && song.steps[at + more] && song.steps[at + more].n === cur.n) more++;
-      if (more > 1) { const q = Math.max(11, RP * 0.06), x = cur.n.x + Math.min(cur.n.rx, cur.n.ry) * 0.72, y = cur.n.y - Math.min(cur.n.rx, cur.n.ry) * 0.72; g.fillStyle = '#101418'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = `rgb(${c})`; g.font = `800 ${Math.round(q * 1.05)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + more, x, y + 0.5); }
-      if (song.fresh && !memory) startHere(cur.n, now);
+      let more = 1; while (at + more <= lastOf() && song.steps[at + more] && same(song.steps[at + more], cur)) more++;
+      if (more > 1) both(cur).forEach(n => { const q = Math.max(11, RP * 0.06), x = n.x + Math.min(n.rx, n.ry) * 0.72, y = n.y - Math.min(n.rx, n.ry) * 0.72; g.fillStyle = '#101418'; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = `rgb(${c})`; g.font = `800 ${Math.round(q * 1.05)}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + more, x, y + 0.5); });
+      if (song.fresh && !memory && !cur.n2) startHere(cur.n, now); if (song.fresh && !memory && cur.n2) tapBoth(cur.n, cur.n2);
     }
   }
 }
@@ -832,7 +842,7 @@ function fit(steps, mine) {
   } }
   return null;
 }
-const plan = t => { if (t.steps) { const f = fit(t.steps, true); return f ? { steps: t.steps, f } : null; } for (const text of [t.t, t.short]) { if (!text) continue; const steps = readTune(text), f = t.root && kindOf() === 'steel' ? { root: t.root, midi: null } : fit(steps); if (f) return { steps, f }; } return null; };
+const plan = t => { if (t.steps) { const f = fit(t.steps, true); return f ? { steps: t.steps, f } : null; } if (t.only && t.only !== kindOf()) return null; for (const text of [t.t, t.short]) { if (!text) continue; const steps = readTune(text), f = t.root && kindOf() === 'steel' ? { root: t.root, midi: null } : fit(steps); if (f) return { steps, f }; } return null; };
 // scales to walk up and down, one note at a time
 const WALKS = [{ name: 'Major scale', g: 1 }, { name: 'Major scale, two octaves', g: 1, two: true }, { name: 'Minor scale', g: 2 }, { name: 'Five-note scale', g: 3 }, { name: 'Blues scale', g: 4 }, { name: 'Every note, low to high', g: 0 }];
 function walkNotes(w) {
@@ -868,7 +878,7 @@ function loadTune() {
   stopHearing(); const own = v[0] === 'm', t = own ? mine[+v.slice(1)] : TUNES[+v], { steps, f } = plan(t); remember(); $('bEdit').hidden = !own;
   if (kindOf() === 'steel') st.guide = 0; else { st.key = f.key; if (kindOf() === 'hand') st.scale = f.i; else st.tongue = f.i; }
   kSel.value = st.key; dress(); buildNotes(); sSel.disabled = kSel.disabled = true;
-  song = { name: t.name, rush: t.rush, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), d: x.d })) }; writeStrip(); restart();
+  song = { name: t.name, rush: t.rush, bar: own ? 0 : t.bar || 4, up: 0, pick: t.up || 0, beat: 60000 / t.bpm, two: steps.some(x => x.s2 !== undefined), steps: steps.map(x => ({ n: notes.find(n => n.midi === f.root + x.s), n2: x.s2 === undefined ? null : notes.find(n => n.midi === f.root + x.s2), d: x.d })) }; writeStrip(); restart();
 }
 const LISTEN = 1100;                                                       // how long a walk waits before it shows the way on
 let telling = 0, wait = LISTEN, shownAt = 0;                               // the wait shrinks as you get quicker, and grows back if you slow down
@@ -877,13 +887,18 @@ function keepUp() {
   if (!song.last) return;                                                   // the first note says nothing about speed
   wait = late < 0 ? wait * 0.55 : late < 650 ? wait * 0.8 : late > 1600 ? LISTEN : wait; wait = clamp(wait, 120, LISTEN);
 }
+// most steps are one note. Some are two at once, and then both have to be tapped, in either order and with no hurry
+const both = q => q.n2 ? [q.n, q.n2] : [q.n], same = (a, b) => a.n === b.n && (a.n2 || null) === (b.n2 || null), called = q => both(q).map(n => n.name).join(' and ');
+let half1 = null, deaf = 0;                                                // the one of a pair already tapped, and when to start listening again
 const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
-function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
+function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; half1 = null; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : song.two ? `Your turn. Tap ${called(song.steps[at])} together.` : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
-  if (mode !== 'tune' || !song) return; if (choosing) return; if (hearing) { pause(); return; }
-  if (n !== song.steps[at].n) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
-  song.fresh = false; at++; quiet = performance.now() + (song.steps[at] && song.steps[at].n === n ? 130 : 0); song.hint = 0;
+  if (mode !== 'tune' || !song) return; if (choosing) return; if (hearing) { pause(); deaf = song.two ? performance.now() + 250 : 0; return; }   // two fingers stop it, and the second one isn't the next note
+  if (performance.now() < deaf) return; const cur = song.steps[at];
+  if (!both(cur).includes(n)) { wait = LISTEN; if (memory) song.hint = performance.now() + 1500; return; }                                      // any other note just plays
+  if (cur.n2 && (!half1 || half1 === n)) { half1 = n; song.fresh = false; return; } half1 = null;
+  song.fresh = false; at++; quiet = performance.now() + (song.steps[at] && same(song.steps[at], cur) ? 130 : 0); song.hint = 0;
   if (song.bit && at > song.bit[1]) { clearTimeout(telling); song.last = null; at = song.bit[0]; song.round++; quiet = performance.now() + 700; stripAt(at); say(`That’s ${song.round} time${song.round > 1 ? 's' : ''}. And again.`); return; }
   stripAt(song.walk && at < song.steps.length ? at - 1 : at);
   if (song.walk) clearTimeout(telling);
@@ -892,7 +907,7 @@ function heard(n) {   // a note was tapped
     telling = setTimeout(() => { if (song === now && at === i) stripAt(i); if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, wait); return;
   }
   song.last = null;
-  if (at < song.steps.length) { say(song.bit ? `${at - song.bit[0]} of ${song.bit[1] - song.bit[0] + 1} in this bit` : `${at} of ${song.steps.length} notes`); return; }
+  if (at < song.steps.length) { say(song.bit ? `${at - song.bit[0]} of ${song.bit[1] - song.bit[0] + 1} in this bit` : `${at} of ${song.steps.length} ${song.two ? 'pairs' : 'notes'}`); return; }
   say(song.walk ? `All the way up and back. Well played!` : `You played ${song.name.replace(/ \(.*/, '')}!`); at = 0; quiet = performance.now() + 1900;
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
 }
@@ -913,7 +928,7 @@ function playOn() {
   if (!x && choosing === 2) { markEnd(song.steps.length - 1); return; }
   if (!x && choosing === 1) { cue = 0; say('That’s the end. Here it is again.'); hearing = setTimeout(playOn, 900); return; }
   if (!x) { restart(heardFrom); return; }
-  strike(x.n, 0.4, 0.72); stripAt(cue); played.push({ i: cue, t: performance.now() }); if (played.length > 12) played.shift(); playingAt = cue; const k = song.rush, hurry = !k ? 1 : song.bit ? k[0] : k[0] + (k[1] - k[0]) * cue / song.steps.length;   // some tunes creep up in speed. A part you're practising stays steady
+  both(x).forEach(n => strike(n, 0.4, x.n2 ? 0.6 : 0.72)); stripAt(cue); played.push({ i: cue, t: performance.now() }); if (played.length > 12) played.shift(); playingAt = cue; const k = song.rush, hurry = !k ? 1 : song.bit ? k[0] : k[0] + (k[1] - k[0]) * cue / song.steps.length;   // some tunes creep up in speed. A part you're practising stays steady
   cue++; hearing = setTimeout(playOn, x.d * song.beat / pace / hurry);
 }
 // chords: only the ones this drum really has all the notes for
@@ -961,28 +976,30 @@ function writeStrip() {
   if (song && song.round === undefined) { song.round = 0; choosing = 0; showBit(); }
   const sp = $('spot'); sp.hidden = !song || song.steps.length < 30; if (song) sp.max = song.steps.length - 1;
   const el = $('strip'); el.hidden = written === 'off' || !song; xs = []; bits = []; drawn = ''; if (el.hidden) return;
-  let x = 14, b = -song.pick, h = '';
+  let x = 14, b = -song.pick, h = ''; const more = song.two ? 24 : 0;         // room for a second name underneath
   if (written === 'names') {
-    song.steps.forEach((st1, i) => { h = ''; const w = Math.max(30, 22 + st1.d * 14), n = st1.n; if (song.bar && i && Math.abs(b % song.bar) < 0.01) { h += `<line x1="${x}" x2="${x}" y1="9" y2="37" stroke="#15181c" stroke-opacity=".3" stroke-width="1.5"/>`; x += 8; }
-      h += `<g class="st"><rect class="hl" x="${x}" y="5" width="${w}" height="36" rx="9" fill="#ffc247"/><text x="${x + w / 2}" y="30" text-anchor="middle" font-size="20" font-weight="750">${NAMES[n.midi % 12]}<tspan font-size="11" dy="4" fill="#5d6067">${Math.floor(n.midi / 12) - 1}</tspan></text></g>`; xs.push(x + w / 2); x += w + 5; b += st1.d; bits.push(h); });
-    stripW = x + 14; el.innerHTML = '<svg class="run" width="100%" height="46"><g></g></svg>'; return;
+    song.steps.forEach((st1, i) => { h = ''; const w = Math.max(30, 22 + st1.d * 14); if (song.bar && i && Math.abs(b % song.bar) < 0.01) { h += `<line x1="${x}" x2="${x}" y1="9" y2="${37 + more}" stroke="#15181c" stroke-opacity=".3" stroke-width="1.5"/>`; x += 8; }
+      h += `<g class="st"><rect class="hl" x="${x}" y="5" width="${w}" height="${36 + more}" rx="9" fill="#ffc247"/>${both(st1).reverse().map((n, j) => `<text x="${x + w / 2}" y="${30 + j * more}" text-anchor="middle" font-size="20" font-weight="750">${NAMES[n.midi % 12]}<tspan font-size="11" dy="4" fill="#5d6067">${Math.floor(n.midi / 12) - 1}</tspan></text>`).join('')}</g>`; xs.push(x + w / 2); x += w + 5; b += st1.d; bits.push(h); });
+    stripW = x + 14; el.innerHTML = '<svg class="run" width="100%" height="' + (46 + more) + '"><g></g></svg>'; return;
   }
-  const G = 8, P = song.steps.map(q => place(q.n.midi)), hi = Math.max(8, ...P), lo = Math.min(0, ...P), base = Math.max(14, (hi - 8) * G / 2 + 12, 36 - 8) + 4 * G, Y = k => base - k * G / 2, foot = Math.max(base + 20, Y(lo) + 18), H = foot + 12, F = 44;
+  const G = 8, P = song.steps.map(q => both(q).map(n => place(n.midi))), hi = Math.max(8, ...P.flat()), lo = Math.min(0, ...P.flat()), base = Math.max(14, (hi - 8) * G / 2 + 12, 36 - 8) + 4 * G, Y = k => base - k * G / 2, foot = Math.max(base + 20, Y(lo) + 18), H = foot + (song.two ? 24 : 12), F = 44;
   x = F + 14 + (song.bar ? 18 : 0);
   song.steps.forEach((q, i) => {
-    h = ''; let g1 = '', x0 = x, prev = null; const n = q.n, k = P[i], y = Y(k), acc = DIA[n.midi % 12][1];
+    h = ''; let g1 = '', x0 = x, prev = null; const ks = P[i], low = ks[0], top = ks[ks.length - 1], sign = both(q).map(n => DIA[n.midi % 12][1]), acc = sign.some(Boolean), next = top - low === 1;   // neighbours can't sit in one column, so the upper one goes to the right
     split(q.d, b, song.bar).forEach((u, j) => {
       if (song.bar && (i || j) && Math.abs(((u.at % song.bar) + song.bar) % song.bar) < 0.01) { const l = `<line x1="${x}" x2="${x}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="1.3"/>`; if (j) g1 += l; else { h += l; x0 = x + 13; } x += 13; }
-      if (acc && !j) { g1 += `<text x="${x}" y="${y + 6}" font-size="18">${acc}</text>`; x += 11; }
-      const cx = x + 6, up = k < 4, open = u.q >= 2, dot = u.q === 1.5 || u.q === 3;
+      if (acc && !j) { ks.forEach((k, v) => { if (sign[v]) g1 += `<text x="${x}" y="${Y(k) + 6}" font-size="18">${sign[v]}</text>`; }); x += 11; }
+      const mid = x + 6, up = (low + top) / 2 < 4, cxOf = v => mid + (next && v ? 10 : 0), open = u.q >= 2, dot = u.q === 1.5 || u.q === 3;
+      ks.forEach((k, v) => { const cx = cxOf(v), y = Y(k);
       for (let l = -2; l >= k; l -= 2) g1 += `<line x1="${cx - 9}" x2="${cx + 9}" y1="${Y(l)}" y2="${Y(l)}" stroke="#15181c" stroke-width="1.2"/>`; for (let l = 10; l <= k; l += 2) g1 += `<line x1="${cx - 9}" x2="${cx + 9}" y1="${Y(l)}" y2="${Y(l)}" stroke="#15181c" stroke-width="1.2"/>`;
-      g1 += `<ellipse cx="${cx}" cy="${y}" rx="${u.q === 4 ? 6.2 : 5.3}" ry="3.9" transform="rotate(${u.q === 4 ? 0 : -20} ${cx} ${y})" fill="${open ? '#f7f4ee' : '#15181c'}" stroke="#15181c" stroke-width="${open ? 1.9 : 1}"/>`;
-      if (u.q < 4) { const sx = up ? cx + 5 : cx - 5, e = up ? y - 27 : y + 27; g1 += `<line x1="${sx}" x2="${sx}" y1="${y + (up ? -1 : 1)}" y2="${e}" stroke="#15181c" stroke-width="1.5"/>`; if (u.q === 0.5) g1 += `<path d="M${sx} ${e}q1 ${up ? 7 : -7} 6 ${up ? 11 : -11}q3 ${up ? 4 : -4} 1 ${up ? 9 : -9}" fill="none" stroke="#15181c" stroke-width="2"/>`; }
+      g1 += `<ellipse cx="${cx}" cy="${y}" rx="${u.q === 4 ? 6.2 : 5.3}" ry="3.9" transform="rotate(${u.q === 4 ? 0 : -20} ${cx} ${y})" fill="${open ? '#f7f4ee' : '#15181c'}" stroke="#15181c" stroke-width="${open ? 1.9 : 1}"/>`; });
+      if (u.q < 4) { const sx = up || next ? mid + 5 : mid - 5, e = up ? Y(top) - 27 : Y(low) + 27; g1 += `<line x1="${sx}" x2="${sx}" y1="${up ? Y(low) - 1 : Y(top) + 1}" y2="${e}" stroke="#15181c" stroke-width="1.5"/>`; if (u.q === 0.5) g1 += `<path d="M${sx} ${e}q1 ${up ? 7 : -7} 6 ${up ? 11 : -11}q3 ${up ? 4 : -4} 1 ${up ? 9 : -9}" fill="none" stroke="#15181c" stroke-width="2"/>`; }
+      ks.forEach((k, v) => { const cx = cxOf(v), y = Y(k), prev1 = prev === null ? null : prev + cx - mid;
       if (dot) g1 += `<circle cx="${cx + 10}" cy="${k % 2 ? y : y - G / 2}" r="1.7" fill="#15181c"/>`;
-      if (prev !== null) g1 += `<path d="M${prev + 3} ${y + (up ? 8 : -8)}Q${(prev + cx) / 2} ${y + (up ? 15 : -15)} ${cx - 3} ${y + (up ? 8 : -8)}" fill="none" stroke="#15181c" stroke-width="1.4"/>`;
-      prev = cx; x += 18 + u.q * 9;
+      if (prev1 !== null) g1 += `<path d="M${prev1 + 3} ${y + (up ? 8 : -8)}Q${(prev1 + cx) / 2} ${y + (up ? 15 : -15)} ${cx - 3} ${y + (up ? 8 : -8)}" fill="none" stroke="#15181c" stroke-width="1.4"/>`; });
+      prev = mid; x += 18 + u.q * 9 + (next ? 8 : 0);
     });
-    h += `<g class="st"><rect class="hl" x="${x0 - 3}" y="2" width="${x - x0 - 1}" height="${H - 4}" rx="8" fill="#ffc247" fill-opacity=".6"/>${g1}<text x="${x0 + (acc ? 17 : 6)}" y="${H - 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#44474d">${NAMES[n.midi % 12]}</text></g>`; xs.push(x0 + (acc ? 17 : 6)); b += q.d; bits.push(h);
+    h += `<g class="st"><rect class="hl" x="${x0 - 3}" y="2" width="${x - x0 - 1}" height="${H - 4}" rx="8" fill="#ffc247" fill-opacity=".6"/>${g1}${both(q).reverse().map((n, j) => `<text x="${x0 + (acc ? 17 : 6)}" y="${H - 4 - (q.n2 && !j ? 12 : 0)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#44474d">${NAMES[n.midi % 12]}</text>`).join('')}</g>`; xs.push(x0 + (acc ? 17 : 6)); b += q.d; bits.push(h);
   });
   const lines = w => [0, 2, 4, 6, 8].map(k => `<line x1="0" x2="${w}" y1="${Y(k)}" y2="${Y(k)}" stroke="#15181c" stroke-opacity=".55" stroke-width="1"/>`).join(''), end = song.bar ? `<line x1="${x}" x2="${x}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="1.3"/><line x1="${x + 4}" x2="${x + 4}" y1="${Y(8)}" y2="${Y(0)}" stroke="#15181c" stroke-width="3"/>` : '';
   const time = song.bar ? [[song.bar, 6], [4, 2]].map(([t, k]) => `<text x="${F + 9}" y="${Y(k) + 6}" text-anchor="middle" font-size="18" font-weight="800">${t}</text>`).join('') : '';
@@ -1004,7 +1021,7 @@ function stripAt(i) {
 }
 const nearest = x => { let a = 0, z = xs.length - 1; while (a < z) { const m = (a + z) >> 1; if (xs[m] < x) a = m + 1; else z = m; } return a && x - xs[a - 1] < xs[a] - x ? a - 1 : a; };
 function pick(i) {   // a note in the written tune was tapped
-  if (song.bit) i = clamp(i, song.bit[0], song.bit[1]); restart(i); say(`${i ? 'Starting from here' : 'From the beginning'}. Tap ${song.steps[i].n.name}.`);
+  if (song.bit) i = clamp(i, song.bit[0], song.bit[1]); restart(i); say(`${i ? 'Starting from here' : 'From the beginning'}. Tap ${called(song.steps[i])}.`);
 }
 function showBit() { const on = !!(song && song.bit) || choosing > 0, b = $('bBit'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = song && song.bit ? 'Whole tune' : choosing ? 'Cancel' : 'Repeat a bit'; document.body.classList.toggle('marking', choosing > 0); $('bMark').classList.toggle('end', choosing === 2); $('bMark').textContent = choosing === 2 ? 'End of the bit' : 'Start of the bit'; }
 // choosing a part by ear: it plays, and you tap when your bit starts and again when it ends
