@@ -897,8 +897,8 @@ const onDrum = (v, f) => { const was = st.voice; st.voice = v; try { return f();
 function listPicks() {
   $('pDrums').innerHTML = [2, 0, 1, 3].map(i => `<button data-v="${i}" aria-pressed="${i === picking}">${VOICES[i].name}</button>`).join('');
   const now = picking === st.voice ? $('tune').value : '', one = (v, name, off) => `<button data-t="${v}"${v === now ? ' aria-current="true"' : ''}${off ? ' disabled' : ''}>${name}${off ? '<small>not on this drum</small>' : ''}</button>`, group = (h, l) => l.length ? `<h3>${h}</h3><div class="picks">${l.join('')}</div>` : '';
-  $('pList').innerHTML = onDrum(picking, () => group('Scales', (kindOf() === 'steel' ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => one('w' + i, w.name)))
-    + GROUPS.map(g => group(g, TUNES.map((t, i) => t.in === g && plan(t) ? one(i, t.name) : '').filter(Boolean))).join('')
+  $('pList').innerHTML = onDrum(picking, () => GROUPS.map(g => group(g, TUNES.map((t, i) => t.in === g && plan(t) ? one(i, t.name) : '').filter(Boolean))).join('')
+    + group('Practise a scale', (kindOf() === 'steel' ? WALKS : [{ name: 'Every note, low to high' }]).map((w, i) => one('w' + i, w.name)))
     + group('My tunes', mine.map((t, i) => one('m' + i, esc(t.name), !plan(t))).concat(one('add', '＋ Add a tune'))));
 }
 function openPick() { if (hearing) pause(); picking = st.voice; listPicks(); $('pick').hidden = false; $('pick').scrollTop = 0; $('pX').focus(); }
