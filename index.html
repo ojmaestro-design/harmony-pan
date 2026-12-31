@@ -235,11 +235,13 @@ const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B�
 const half = t => t.replace(/[^\s]+/g, x => x.includes(':') ? x : x + ':.5');   // unmarked notes last half a beat
 const HALL = half("6, 7, 1 2 3 1 3:1 2# 7, 2#:1 2 6,# 2:1 6, 7, 1 2 3 1 3 6 5 3 1 3 "), HIGH = half("3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7 5# 7:1 3 4# 5# 6 7 5# 7:1 1' 5# 1':1 7:2 ");
 const TWINKLE = '1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2', ODE = '3 3 4 5 5 4 3 2 1 1 2 3 ', JINGLE = '3 3 3:2 3 3 3:2 3 5 1:1.5 2:.5 3:4 4 4 4:1.5 4:.5 4 3 3 3:.5 3:.5 ';
-const CHOP = '4+5 4+5 4+5 4+5 4+5 4+5 3+5 3+5 3+5 3+5 3+5 3+5 2+7 2+7 2+7 2+7 2+7 2+7 ';
+const CHOP1 = '4+5 4+5 4+5 4+5 4+5 4+5 3+5 3+5 3+5 3+5 3+5 3+5 2+7 2+7 2+7 2+7 2+7 2+7 ', CHOP = CHOP1 + "1+1' 1+1' 1+1' 1+1' 2+7 3+6 " + CHOP1 + "1+1' 5 3 ";   // from the 1877 print, an octave lower
+const CHOP2 = "1:2 1'+3' 7+2':2 6+1' 5+7:2 4+6 3+5:2 1'+3' 1'+3':2 3+5 2+4:2 7+2' 7+2':2 2+4 1+3:2 3+1' 3+1':2 1'+3' 7+2':2 6+1' 5+7:2 4+6 3+5:2 1'+3' 1'+3':2 3+5 2+4:2 7+2' 7+2':2 7 1' 5 3 1:3";
 const TUNES = [
   { name: 'Twinkle, Twinkle', bpm: 96, t: TWINKLE + ' 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 ' + TWINKLE },
   { name: 'Mary Had a Little Lamb', bpm: 108, t: '3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4' },
-  { name: 'Chopsticks', only: 'steel', bar: 3, bpm: 168, t: CHOP + "1+1' 1+1' 1+1' 1+1' 2+7 3+6 " + CHOP + "1+1' 1+1' 1+1' 1+1':3" },
+  { name: 'Chopsticks (easy)', only: 'steel', bar: 3, bpm: 168, t: CHOP + '1:3' },
+  { name: 'Chopsticks, full (Allen)', only: 'steel', bar: 3, bpm: 168, t: CHOP + CHOP2 },
   { name: 'Ode to Joy (Beethoven)', bpm: 112, t: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2 2 2 3 1 2 3:.5 4:.5 3 1 2 3:.5 4:.5 3 2 1 2 5,:2 ' + ODE + '2:1.5 1:.5 1:2', short: ODE + '3:1.5 2:.5 2:2 ' + ODE + '2:1.5 1:.5 1:2' },
   { name: 'When the Saints', bar: 4, up: 3, bpm: 150, t: '1 3 4 5:5 1 3 4 5:5 1 3 4 5:2 3:2 1:2 3:2 2:5 3 3 2 1:3 1 3:2 5 5 5 4:5 3 4 5:2 3:2 1:2 2:2 1:5' },
   { name: 'London Bridge', bpm: 112, t: '5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:3' },
@@ -679,8 +681,14 @@ function startHere(n, now) {   // a small sign on the drum itself, pointing at t
   g.shadowBlur = 0; g.fillStyle = '#101418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Start here', x, y + 1); g.restore();
 }
 function tapBoth(a, b) {   // the same sort of sign for two notes at once: between them, with a line to each
-  const z = clamp(RP * 0.075, 14, 22), h = z * 1.9, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - RP * 0.3; g.save(); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; const w = g.measureText('Tap both').width + z * 1.5;
-  g.lineCap = 'round'; [['rgba(10,16,22,.75)', 7], ['#fff', 3.5]].forEach(([col, wide]) => { g.strokeStyle = col; g.lineWidth = wide; [a, b].forEach(n => { const dx = n.x - x, dy = n.y - y, d = Math.hypot(dx, dy), far = Math.max(0, d - Math.min(n.rx, n.ry) * 1.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx / d * far, y + dy / d * far); g.stroke(); }); });
+  const z = clamp(RP * 0.075, 14, 22), h = z * 1.9; g.save(); g.font = `800 ${Math.round(z)}px ui-rounded, system-ui, sans-serif`; const w = g.measureText('Tap both').width + z * 1.5;
+  let x = 0, y = 0, best = 1e9; for (const far of [0.3, 0.42, 0.54]) for (let i = 0; i < 16; i++) {   // the spot nearest the middle of the drum that covers neither note
+    const u = (a.x + b.x) / 2 + Math.sin(i * TAU / 16) * RP * far, v = (a.y + b.y) / 2 - Math.cos(i * TAU / 16) * RP * far, on = [a, b].some(n => { const m = Math.max(n.rx, n.ry) * 1.15; return Math.abs(u - n.x) < w / 2 + m && Math.abs(v - n.y) < h / 2 + m; }), d = Math.hypot(u - CX, v - CY) + far * RP * 2;
+    if (!on && d < best && u > w / 2 + 3 && u < W - w / 2 - 3) { best = d; x = u; y = v; }
+  }
+  if (best === 1e9) { g.restore(); return; }
+  g.lineCap = 'round'; [['rgba(10,16,22,.75)', 7], ['#fff', 3.5]].forEach(([col, wide]) => { g.strokeStyle = col; g.lineWidth = wide; [a, b].forEach(n => { const dx = n.x - x, dy = n.y - y, d = Math.hypot(dx, dy), far = Math.max(0, d - Math.min(n.rx, n.ry) * 1.6), o = n === a ? b : a, along = ((o.x - x) * dx + (o.y - y) * dy) / d; if (along > 0 && along < d && Math.abs((o.x - x) * dy - (o.y - y) * dx) / d < Math.min(o.rx, o.ry)) return; g.beginPath();   // no line across the other note
+      g.moveTo(x, y); g.lineTo(x + dx / d * far, y + dy / d * far); g.stroke(); }); });
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.fillStyle = '#fff'; const l = x - w / 2, t = y - h / 2, q = h / 2; g.beginPath(); g.moveTo(l + q, t); g.arcTo(l + w, t, l + w, t + h, q); g.arcTo(l + w, t + h, l, t + h, q); g.arcTo(l, t + h, l, t, q); g.arcTo(l, t, l + w, t, q); g.closePath(); g.fill();
   g.shadowBlur = 0; g.fillStyle = '#101418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Tap both', x, y + 1); g.restore();
 }
@@ -891,7 +899,7 @@ function keepUp() {
 const both = q => q.n2 ? [q.n, q.n2] : [q.n], same = (a, b) => a.n === b.n && (a.n2 || null) === (b.n2 || null), called = q => both(q).map(n => n.name).join(' and ');
 let half1 = null, deaf = 0;                                                // the one of a pair already tapped, and when to start listening again
 const lastOf = () => song.bit ? song.bit[1] : song.steps.length - 1;
-function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; half1 = null; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : song.two ? `Your turn. Tap ${called(song.steps[at])} together.` : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
+function restart(from) { wait = LISTEN; paused = -1; song.fresh = true; stopHearing(); clearTimeout(telling); song.last = null; song.hint = 0; half1 = null; at = from === undefined ? (song.bit ? song.bit[0] : 0) : from; stripAt(at); quiet = performance.now(); say(memory && !song.walk ? 'From memory. Stuck? Wait a moment and it glows.' : song.steps[at].n2 ? `Your turn. Tap ${called(song.steps[at])} together.` : `Your turn. Tap ${song.steps[at].n.name}, then follow the ring.`); }
 function heard(n) {   // a note was tapped
   if (mode === 'rec') { rec.push({ m: n.midi, t: performance.now() }); $('recSay').textContent = `${rec.length} note${rec.length > 1 ? 's' : ''}: ${rec.slice(-5).map(x => NAMES[x.m % 12]).join(' ')}`; return; }
   if (mode !== 'tune' || !song) return; if (choosing) return; if (hearing) { pause(); deaf = song.two ? performance.now() + 250 : 0; return; }   // two fingers stop it, and the second one isn't the next note
@@ -907,7 +915,7 @@ function heard(n) {   // a note was tapped
     telling = setTimeout(() => { if (song === now && at === i) stripAt(i); if (song === now && at === i) say((i === now.up ? 'Now back down. ' : '') + wayTo(n, now.steps[i].n)); }, wait); return;
   }
   song.last = null;
-  if (at < song.steps.length) { say(song.bit ? `${at - song.bit[0]} of ${song.bit[1] - song.bit[0] + 1} in this bit` : `${at} of ${song.steps.length} ${song.two ? 'pairs' : 'notes'}`); return; }
+  if (at < song.steps.length) { say(song.bit ? `${at - song.bit[0]} of ${song.bit[1] - song.bit[0] + 1} in this bit` : `${at} of ${song.steps.length}${song.two ? '' : ' notes'}`); return; }
   say(song.walk ? `All the way up and back. Well played!` : `You played ${song.name.replace(/ \(.*/, '')}!`); at = 0; quiet = performance.now() + 1900;
   [...new Set(notes)].sort((a, b) => a.midi - b.midi).forEach((x, i, l) => setTimeout(() => { x.glow = 1; x.glowEdge = 0.5; if (!calm) ripples.push({ x: x.x, y: x.y, r: 6, a: 0.8 }); }, 350 + i * 900 / l.length));
 }
@@ -979,7 +987,7 @@ function writeStrip() {
   let x = 14, b = -song.pick, h = ''; const more = song.two ? 24 : 0;         // room for a second name underneath
   if (written === 'names') {
     song.steps.forEach((st1, i) => { h = ''; const w = Math.max(30, 22 + st1.d * 14); if (song.bar && i && Math.abs(b % song.bar) < 0.01) { h += `<line x1="${x}" x2="${x}" y1="9" y2="${37 + more}" stroke="#15181c" stroke-opacity=".3" stroke-width="1.5"/>`; x += 8; }
-      h += `<g class="st"><rect class="hl" x="${x}" y="5" width="${w}" height="${36 + more}" rx="9" fill="#ffc247"/>${both(st1).reverse().map((n, j) => `<text x="${x + w / 2}" y="${30 + j * more}" text-anchor="middle" font-size="20" font-weight="750">${NAMES[n.midi % 12]}<tspan font-size="11" dy="4" fill="#5d6067">${Math.floor(n.midi / 12) - 1}</tspan></text>`).join('')}</g>`; xs.push(x + w / 2); x += w + 5; b += st1.d; bits.push(h); });
+      h += `<g class="st"><rect class="hl" x="${x}" y="5" width="${w}" height="${36 + more}" rx="9" fill="#ffc247"/>${both(st1).reverse().map((n, j) => `<text x="${x + w / 2}" y="${30 + (st1.n2 ? j : 0.5) * more}" text-anchor="middle" font-size="20" font-weight="750">${NAMES[n.midi % 12]}<tspan font-size="11" dy="4" fill="#5d6067">${Math.floor(n.midi / 12) - 1}</tspan></text>`).join('')}</g>`; xs.push(x + w / 2); x += w + 5; b += st1.d; bits.push(h); });
     stripW = x + 14; el.innerHTML = '<svg class="run" width="100%" height="' + (46 + more) + '"><g></g></svg>'; return;
   }
   const G = 8, P = song.steps.map(q => both(q).map(n => place(n.midi))), hi = Math.max(8, ...P.flat()), lo = Math.min(0, ...P.flat()), base = Math.max(14, (hi - 8) * G / 2 + 12, 36 - 8) + 4 * G, Y = k => base - k * G / 2, foot = Math.max(base + 20, Y(lo) + 18), H = foot + (song.two ? 24 : 12), F = 44;
